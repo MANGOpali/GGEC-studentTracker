@@ -1,12 +1,15 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LucideIcon } from "lucide-react";
 
 interface KPICardProps {
   title: string;
-  value: number;
+  value: number | string;
   icon: LucideIcon;
   color?: "blue" | "green" | "amber" | "red" | "purple" | "teal";
   subtitle?: string;
+  /** Makes the card a link, e.g. to a pre-filtered lead list */
+  href?: string;
 }
 
 const iconColorMap = {
@@ -27,9 +30,12 @@ const valueColorMap = {
   teal:   "text-teal-600",
 };
 
-export default function KPICard({ title, value, icon: Icon, color = "blue", subtitle }: KPICardProps) {
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:shadow-md transition-shadow">
+export default function KPICard({ title, value, icon: Icon, color = "blue", subtitle, href }: KPICardProps) {
+  const card = (
+    <div className={cn(
+      "bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:shadow-md transition-shadow h-full",
+      href && "hover:border-blue-200 cursor-pointer",
+    )}>
       <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0", iconColorMap[color])}>
         <Icon size={22} />
       </div>
@@ -40,4 +46,5 @@ export default function KPICard({ title, value, icon: Icon, color = "blue", subt
       </div>
     </div>
   );
+  return href ? <Link href={href} className="block">{card}</Link> : card;
 }

@@ -10,8 +10,22 @@ export interface SessionData {
   branchId?: string;
 }
 
+const DEV_FALLBACK_SECRET = "dev-only-insecure-secret-do-not-use-in-production";
+
+function getSessionSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (secret && secret.length >= 32) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET must be set to at least 32 characters in production");
+  }
+  return DEV_FALLBACK_SECRET;
+}
+
 export const sessionOptions: SessionOptions = {
-  password: process.env.AUTH_SECRET || "fallback-secret-change-me-in-production-32",
+  // Getter so the check runs when a session is used, not at build/import time
+  get password() {
+    return getSessionSecret();
+  },
   cookieName: "ggec_session",
   cookieOptions: {
     httpOnly: true,

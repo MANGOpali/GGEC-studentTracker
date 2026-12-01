@@ -89,7 +89,6 @@ export const STATUS_COLORS: Record<string, string> = {
   CLOSED: "bg-gray-200 text-gray-700",
 };
 
-export const ALL_STATUSES = Object.keys(STATUS_LABELS);
 
 export const ACTIVE_STATUSES = [
   "NEW", "CONTACTED", "FOLLOW_UP", "COUNSELLING_BOOKED",
@@ -120,6 +119,9 @@ Object.assign(STATUS_COLORS, {
   RESCHEDULED: "bg-yellow-100 text-yellow-800",
   NO_SHOW: "bg-gray-200 text-gray-700",
 });
+
+// Defined after the Object.assign calls above so class/booking statuses are included
+export const ALL_STATUSES = Object.keys(STATUS_LABELS);
 
 export const LEAD_TYPE_LABELS: Record<string, string> = {
   STUDY_ABROAD: "Study Abroad",

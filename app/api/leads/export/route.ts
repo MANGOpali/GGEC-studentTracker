@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { buildLeadWhereClause } from "@/lib/permissions";
+import { buildLeadListWhere, leadListOrderBy } from "@/lib/leadQuery";
 import { format } from "date-fns";
-import { Prisma } from "@prisma/client";
 
 async function getSession(req: NextRequest) {
   const res = NextResponse.next();
@@ -18,35 +17,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const search = searchParams.get("search") || "";
-  const status = searchParams.get("status") || "";
-  const countryId = searchParams.get("countryId") || "";
-  const sourceId = searchParams.get("sourceId") || "";
-  const counsellorId = searchParams.get("counsellorId") || "";
-  const branchId = searchParams.get("branchId") || "";
-  const dateFrom = searchParams.get("dateFrom") || "";
-  const dateTo = searchParams.get("dateTo") || "";
-
-  const baseWhere = buildLeadWhereClause(session);
-  const where: Prisma.LeadWhereInput = { ...baseWhere };
-
-  if (search) {
-    where.OR = [
-      { studentName: { contains: search, mode: "insensitive" } },
-      { phone: { contains: search } },
-      { leadId: { contains: search, mode: "insensitive" } },
-    ];
-  }
-  if (status) where.status = status as never;
-  if (countryId) where.countryId = countryId;
-  if (sourceId) where.sourceId = sourceId;
-  if (counsellorId) where.assignedCounsellorId = counsellorId;
-  if (branchId) where.branchId = branchId;
-  if (dateFrom || dateTo) {
-    where.createdAt = {};
-    if (dateFrom) (where.createdAt as Prisma.DateTimeFilter).gte = new Date(dateFrom);
-    if (dateTo) (where.createdAt as Prisma.DateTimeFilter).lte = new Date(dateTo + "T23:59:59");
-  }
+  const where = buildLeadListWhere(session, searchParams);
 
   const leads = await prisma.lead.findMany({
     where,
@@ -55,7 +26,7 @@ export async function GET(request: NextRequest) {
       assignedCounsellor: { select: { name: true } },
       createdBy: { select: { name: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: leadListOrderBy(searchParams),
   });
 
   const headers = ["Lead ID", "Name", "Phone", "Email", "Education Level", "Country", "Course", "Intake", "Source", "Status", "Counsellor", "Branch", "Created By", "Created At", "Next Follow-up", "Notes"];

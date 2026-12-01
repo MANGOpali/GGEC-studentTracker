@@ -1,5 +1,5 @@
-import StudentsClient from "./StudentsClient";
+import StudentsClient from "@/components/students/StudentsClient";
 
 export default function TeacherStudentsPage() {
-  return <StudentsClient />;
+  return <StudentsClient role="TEACHER" />;
 }

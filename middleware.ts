@@ -44,5 +44,9 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Skip auth for Next internals and public PWA/static files. A service worker
+  // script must never be redirected, or the browser refuses to register it.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|.*\\.(?:png|jpg|jpeg|svg|ico|webp|csv)$).*)",
+  ],
 };

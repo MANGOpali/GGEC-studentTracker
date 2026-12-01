@@ -1,12 +1,5 @@
-import { Suspense } from "react";
-import StudentsClient from "./StudentsClient";
+import StudentsClient from "@/components/students/StudentsClient";
 
 export default function ReceptionStudentsPage() {
-  return (
-    <div>
-      <Suspense>
-        <StudentsClient />
-      </Suspense>
-    </div>
-  );
+  return <StudentsClient role="RECEPTIONIST" />;
 }

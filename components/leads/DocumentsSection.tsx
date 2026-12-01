@@ -19,6 +19,15 @@ const DOC_TYPES = [
   "Recommendation Letter",
   "Visa Documents",
   "Offer Letter",
+  "CV / Resume",
+  "CAS Letter",
+  "CoE",
+  "I-20",
+  "Letter of Acceptance",
+  "GIC Certificate",
+  "Medical Exam",
+  "TB Test Certificate",
+  "Police Clearance",
   "Other",
 ];
 
@@ -99,6 +108,8 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
       if (!saveRes.ok) throw new Error("Failed to save document record");
 
       await queryClient.invalidateQueries({ queryKey: ["documents", leadId] });
+
+      queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
       setShowDialog(false);
       toast({ title: "Document uploaded" });
     } catch (err) {
@@ -130,6 +141,7 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
       const res = await fetch(`/api/leads/${leadId}/documents?docId=${docToDelete.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete");
       await queryClient.invalidateQueries({ queryKey: ["documents", leadId] });
+      queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
       toast({ title: "Document deleted" });
     } catch {
       toast({ variant: "destructive", title: "Delete failed" });

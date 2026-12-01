@@ -4,9 +4,8 @@ import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { createLeadSchema } from "@/lib/validations";
 import { createLead, checkDuplicate } from "@/services/leadService";
-import { buildLeadWhereClause } from "@/lib/permissions";
+import { buildLeadListWhere, leadListOrderBy } from "@/lib/leadQuery";
 import { normalizePhone } from "@/lib/utils";
-import { Prisma } from "@prisma/client";
 
 async function getSession(req: NextRequest) {
   const res = NextResponse.next();
@@ -18,20 +17,9 @@ export async function GET(request: NextRequest) {
   if (!session.userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
-  const page = parseInt(searchParams.get("page") || "1");
-  const pageSize = parseInt(searchParams.get("pageSize") || "20");
-  const search = searchParams.get("search") || "";
-  const status = searchParams.get("status") || "";
-  const countryId = searchParams.get("countryId") || "";
-  const sourceId = searchParams.get("sourceId") || "";
-  const counsellorId = searchParams.get("counsellorId") || "";
-  const branchId = searchParams.get("branchId") || "";
-  const intakeId = searchParams.get("intakeId") || "";
-  const leadType = searchParams.get("leadType") || "";
-  const dateFrom = searchParams.get("dateFrom") || "";
-  const dateTo = searchParams.get("dateTo") || "";
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get("pageSize") || "20") || 20));
   const phone = searchParams.get("phone") || "";
-  const hasFollowup = searchParams.get("hasFollowup") === "1";
 
   // Duplicate check shortcut
   if (phone) {
@@ -39,39 +27,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ duplicates, duplicate: duplicates[0] ?? null });
   }
 
-  const classLeads = searchParams.get("classLeads");
-
-  // For classLeads view, reception sees all class leads (not just ones they created)
-  const baseWhere = (classLeads && session.role === "RECEPTIONIST")
-    ? { isArchived: false }
-    : buildLeadWhereClause(session);
-  const where: Prisma.LeadWhereInput = { ...baseWhere };
-
-  if (search) {
-    where.OR = [
-      { studentName: { contains: search, mode: "insensitive" } },
-      { phone: { contains: search } },
-      { email: { contains: search, mode: "insensitive" } },
-      { leadId: { contains: search, mode: "insensitive" } },
-    ];
-  }
-  if (status) where.status = status as never;
-  if (leadType) where.leadType = leadType as never;
-  if (classLeads) {
-    where.leadType = { in: ["IELTS_CLASS", "PTE_CLASS", "DATE_BOOKING"] } as never;
-    where.teacherId = { not: null };
-  }
-  if (countryId) where.countryId = countryId;
-  if (sourceId) where.sourceId = sourceId;
-  if (counsellorId && session.role === "ADMIN") where.assignedCounsellorId = counsellorId;
-  if (branchId) where.branchId = branchId;
-  if (intakeId) where.intakeId = intakeId;
-  if (dateFrom || dateTo) {
-    where.createdAt = {};
-    if (dateFrom) (where.createdAt as Prisma.DateTimeFilter).gte = new Date(dateFrom);
-    if (dateTo) (where.createdAt as Prisma.DateTimeFilter).lte = new Date(dateTo + "T23:59:59");
-  }
-  if (hasFollowup) where.nextFollowUpAt = { not: null };
+  const where = buildLeadListWhere(session, searchParams);
 
   // Round 1: count + plain lead rows (no includes) in parallel
   const [total, rows] = await Promise.all([
@@ -81,12 +37,12 @@ export async function GET(request: NextRequest) {
       select: {
         id: true, leadId: true, studentName: true, phone: true,
         educationLevel: true, status: true, leadType: true, bookingDate: true,
-        createdAt: true, nextFollowUpAt: true,
+        createdAt: true, nextFollowUpAt: true, lastContactedAt: true,
         countryId: true, sourceId: true, intakeId: true, branchId: true,
         assignedCounsellorId: true, createdById: true, teacherId: true,
         classType: true, studentStatus: true, shiftId: true,
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: leadListOrderBy(searchParams),
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),

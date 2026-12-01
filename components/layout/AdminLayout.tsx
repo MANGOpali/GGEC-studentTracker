@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Users, UserPlus, BarChart3, Settings, LogOut,
   Menu, X, BookOpen, Clock, ClipboardList, Calendar, Library,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, GraduationCap, Wallet, FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NotificationBell from "./NotificationBell";
@@ -24,6 +24,15 @@ const navGroups = [
       { href: "/admin/leads", label: "All Leads", icon: BookOpen },
       { href: "/leads/new", label: "Add Lead", icon: UserPlus },
       { href: "/admin/followups", label: "Follow-ups", icon: Calendar },
+      { href: "/admin/applications", label: "Applications", icon: FileText },
+    ],
+  },
+  {
+    label: "Students",
+    items: [
+      { href: "/admin/students", label: "Students", icon: GraduationCap },
+      { href: "/admin/attendance", label: "Attendance", icon: ClipboardList },
+      { href: "/admin/fees", label: "Fees", icon: Wallet },
     ],
   },
   {
@@ -31,7 +40,6 @@ const navGroups = [
     items: [
       { href: "/admin/users", label: "Team", icon: Users },
       { href: "/admin/shifts", label: "Shifts", icon: Clock },
-      { href: "/admin/attendance", label: "Attendance", icon: ClipboardList },
     ],
   },
   {
@@ -86,6 +94,17 @@ export default function AdminLayout({
     window.location.href = "/login";
   }
 
+  // The phone drawer always shows labels, even if the desktop sidebar is collapsed
+  const isCollapsed = collapsed && !mobileOpen;
+
+  // Escape closes the phone drawer
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   function isActive(href: string) {
     if (pendingHref) return pendingHref === href;
     if (href === "/admin/dashboard" || href === "/leads/new") return pathname === href;
@@ -107,14 +126,14 @@ export default function AdminLayout({
       <aside
         className={cn(
           "fixed left-0 top-0 h-full z-40 flex flex-col bg-white border-r border-gray-200 transition-all duration-200 ease-in-out",
-          collapsed ? "w-16" : "w-56",
+          isCollapsed ? "w-16" : "w-56",
           // Mobile: hidden by default, slide in when open
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         {/* Logo + collapse toggle */}
-        <div className={cn("h-16 flex items-center border-b border-gray-100 shrink-0", collapsed ? "justify-center px-0" : "px-4 gap-2")}>
-          {!collapsed && (
+        <div className={cn("h-16 flex items-center border-b border-gray-100 shrink-0", isCollapsed ? "justify-center px-0" : "px-4 gap-2")}>
+          {!isCollapsed && (
             <Link href="/admin/dashboard" className="flex-1 min-w-0">
               <Image src="/logo.png" alt="Global Gate" width={110} height={36} className="object-contain" />
             </Link>
@@ -132,12 +151,12 @@ export default function AdminLayout({
         <nav className="flex-1 overflow-y-auto py-3 space-y-4">
           {navGroups.map((group, gi) => (
             <div key={gi}>
-              {group.label && !collapsed && (
+              {group.label && !isCollapsed && (
                 <p className="px-4 mb-1 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
                   {group.label}
                 </p>
               )}
-              {group.label && collapsed && gi > 0 && (
+              {group.label && isCollapsed && gi > 0 && (
                 <div className="mx-3 my-1 h-px bg-gray-100" />
               )}
               <div className="space-y-0.5 px-2">
@@ -148,17 +167,17 @@ export default function AdminLayout({
                       key={item.href}
                       href={item.href}
                       onClick={() => setPendingHref(item.href)}
-                      title={collapsed ? item.label : undefined}
+                      title={isCollapsed ? item.label : undefined}
                       className={cn(
                         "flex items-center gap-3 rounded-lg text-sm font-medium transition-all duration-100",
-                        collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2",
+                        isCollapsed ? "justify-center px-0 py-2.5" : "px-3 py-2",
                         active
                           ? "bg-blue-600 text-white"
                           : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                       )}
                     >
                       <item.icon size={17} className="shrink-0" />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </Link>
                   );
                 })}
@@ -168,8 +187,8 @@ export default function AdminLayout({
         </nav>
 
         {/* User + logout */}
-        <div className={cn("border-t border-gray-100 py-3 px-2 shrink-0", collapsed ? "flex flex-col items-center gap-2" : "")}>
-          {!collapsed ? (
+        <div className={cn("border-t border-gray-100 py-3 px-2 shrink-0", isCollapsed ? "flex flex-col items-center gap-2" : "")}>
+          {!isCollapsed ? (
             <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg">
               <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {user.name.charAt(0).toUpperCase()}
@@ -210,6 +229,8 @@ export default function AdminLayout({
         <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 shrink-0">
           <button
             onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
             className="p-2 rounded-lg text-gray-600 hover:bg-gray-100"
           >
             <Menu size={20} />

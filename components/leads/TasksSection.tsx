@@ -84,6 +84,7 @@ export default function TasksSection({ leadId, myUserId, myRole }: Props) {
       });
       if (res.ok) {
         await qc.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
+        qc.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
         setShowCreate(false);
         setForm({ title: "", description: "", assignedToId: "", priority: "NORMAL", dueDate: "" });
         toast({ title: "Task created" });
@@ -101,12 +102,14 @@ export default function TasksSection({ leadId, myUserId, myRole }: Props) {
       body: JSON.stringify({ status }),
     });
     qc.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
+    qc.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
     qc.invalidateQueries({ queryKey: ["my-tasks"] });
   }
 
   async function deleteTask(taskId: string) {
     await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
     qc.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
+    qc.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
   }
 
   const users = usersData?.users ?? [];

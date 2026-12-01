@@ -103,6 +103,23 @@ enum ActivityType {
   COMPLETE_COUNSELLING
   ARCHIVE_LEAD
   LOGIN
+  LOG_CALL
+  MESSAGE_SENT
+  FEE_UPDATED
+  PAYMENT_RECORDED
+  PAYMENT_DELETED
+  APPLICATION_UPDATED
+}
+
+enum ApplicationStatus {
+  PREPARING
+  APPLIED
+  CONDITIONAL_OFFER
+  UNCONDITIONAL_OFFER
+  REJECTED
+  DEPOSIT_PAID
+  CAS_COE_ISSUED
+  WITHDRAWN
 }
 
 enum SyncStatus {
@@ -170,6 +187,7 @@ model User {
   universities        University[]
   counsellorNotes     CounsellorNote[]
   createdCredentials  StudentCredential[]
+  createdApplications LeadApplication[]
 }
 
 model LeadSource {
@@ -241,6 +259,8 @@ model Lead {
   lastContactedAt      DateTime?
   followUpNotes        String?
   isArchived           Boolean    @default(false)
+  /// Manually ticked document-checklist items, e.g. { "Passport": true }
+  checklist            Json?
 
   campaign    String?
   campaignId  String?
@@ -261,6 +281,7 @@ model Lead {
   tasks        LeadTask[]
   documents    LeadDocument[]
   credentials  StudentCredential[]
+  applications LeadApplication[]
 
   @@index([phone])
   @@index([phoneNormalized])
@@ -276,6 +297,8 @@ model Lead {
   @@index([studentStatus])
   @@index([createdAt])
   @@index([isArchived])
+  @@index([nextFollowUpAt])
+  @@index([lastContactedAt])
 }
 
 model FeeRecord {
@@ -290,9 +313,23 @@ model FeeRecord {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  payments Payment[]
+  payments     Payment[]
+  installments FeeInstallment[]
 
   @@index([leadId])
+}
+
+model FeeInstallment {
+  id          String    @id @default(cuid())
+  feeRecordId String
+  feeRecord   FeeRecord @relation(fields: [feeRecordId], references: [id], onDelete: Cascade)
+  amount      Float
+  dueDate     DateTime
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([feeRecordId])
+  @@index([dueDate])
 }
 
 model Payment {
@@ -307,6 +344,8 @@ model Payment {
   recordedById String
   recordedBy   User          @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
   createdAt    DateTime      @default(now())
+  /// Sequential receipt number (auto-filled for existing payments too)
+  receiptNo    Int           @default(autoincrement())
 
   @@index([feeRecordId])
   @@index([paidAt])
@@ -444,6 +483,8 @@ model University {
 
   universityCourses   UniversityCourse[]
 
+  applications LeadApplication[]
+
   @@index([createdById])
   @@index([country])
 }
@@ -489,4 +530,26 @@ model StudentCredential {
   updatedAt   DateTime @updatedAt
 
   @@index([leadId])
+}
+
+model LeadApplication {
+  id             String            @id @default(cuid())
+  leadId         String
+  lead           Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  universityId   String?
+  university     University?       @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  universityName String
+  course         String?
+  intake         String?
+  status         ApplicationStatus @default(PREPARING)
+  appliedAt      DateTime?
+  decisionAt     DateTime?
+  notes          String?
+  createdById    String
+  createdBy      User              @relation(fields: [createdById], references: [id])
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([leadId])
+  @@index([status])
 }

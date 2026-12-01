@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DollarSign, Plus, Trash2, CreditCard, Banknote, Smartphone, Building2, MoreHorizontal } from "lucide-react";
+import { DollarSign, Plus, Trash2, CreditCard, Banknote, Smartphone, Building2, MoreHorizontal, Receipt, CalendarClock } from "lucide-react";
+import { allocateInstallments, buildMonthlyPlan, type InstallmentState } from "@/lib/fees";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,14 @@ interface Payment {
   reference: string | null;
   paidAt: string;
   notes: string | null;
+  receiptNo: number;
+}
+
+interface Installment {
+  id: string;
+  amount: number;
+  dueDate: string;
+  notes: string | null;
 }
 
 interface FeeRecord {
@@ -25,9 +34,17 @@ interface FeeRecord {
   totalFee: number;
   discount: number;
   notes: string | null;
-  createdBy: { name: string };
   payments: Payment[];
+  installments: Installment[];
 }
+
+const STATE_STYLE: Record<InstallmentState, { label: string; cls: string }> = {
+  PAID:     { label: "Paid",     cls: "bg-green-100 text-green-700" },
+  PARTIAL:  { label: "Partly paid", cls: "bg-amber-100 text-amber-700" },
+  DUE:      { label: "Due soon", cls: "bg-amber-100 text-amber-700" },
+  OVERDUE:  { label: "Overdue",  cls: "bg-red-100 text-red-700" },
+  UPCOMING: { label: "Upcoming", cls: "bg-gray-100 text-gray-600" },
+};
 
 const methodIcons: Record<string, React.ReactNode> = {
   CASH: <Banknote size={14} />,
@@ -53,6 +70,11 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
   const [feeForm, setFeeForm] = useState({ totalFee: "", discount: "", notes: "" });
   const [payForm, setPayForm] = useState({ amount: "", method: "CASH", reference: "", paidAt: "", notes: "" });
   const [saving, setSaving] = useState(false);
+  const [showPlanDialog, setShowPlanDialog] = useState(false);
+  const [planForm, setPlanForm] = useState({ count: "3", firstDue: "" });
+  const [showInstDialog, setShowInstDialog] = useState(false);
+  const [instForm, setInstForm] = useState({ amount: "", dueDate: "", notes: "" });
+  const canManage = role === "ADMIN" || role === "RECEPTIONIST";
 
   const { data, isLoading } = useQuery({
     queryKey: ["fees", leadId],
@@ -65,6 +87,46 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
   const netFee = (feeRecord?.totalFee ?? 0) - (feeRecord?.discount ?? 0);
   const balance = netFee - totalPaid;
   const pct = netFee > 0 ? Math.min(100, Math.round((totalPaid / netFee) * 100)) : 0;
+  const allocated = allocateInstallments(feeRecord?.installments ?? [], totalPaid);
+  const planTotal = (feeRecord?.installments ?? []).reduce((s, i) => s + i.amount, 0);
+  const planPreview = planForm.firstDue && Number(planForm.count) > 0
+    ? buildMonthlyPlan(Math.max(0, balance), Number(planForm.count), new Date(planForm.firstDue))
+    : [];
+
+  async function postInstallments(items: { amount: number; dueDate: string; notes?: string }[], replace: boolean) {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/leads/${leadId}/fees/installments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, replace }),
+      });
+      const d = await res.json();
+      if (!res.ok) { toast({ variant: "destructive", title: "Error", description: d.error }); return false; }
+      queryClient.invalidateQueries({ queryKey: ["fees", leadId] });
+      queryClient.invalidateQueries({ queryKey: ["fees-summary"] });
+      return true;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function savePlan() {
+    const items = planPreview.map((p) => ({ amount: p.amount, dueDate: p.dueDate.toISOString() }));
+    if (await postInstallments(items, true)) { setShowPlanDialog(false); toast({ title: `Plan of ${items.length} instalments saved` }); }
+  }
+
+  async function addInstallment() {
+    const ok = await postInstallments([{ amount: Number(instForm.amount), dueDate: new Date(instForm.dueDate).toISOString(), notes: instForm.notes || undefined }], false);
+    if (ok) { setShowInstDialog(false); setInstForm({ amount: "", dueDate: "", notes: "" }); toast({ title: "Instalment added" }); }
+  }
+
+  async function deleteInstallment(installmentId: string) {
+    if (!confirm("Remove this instalment from the plan?")) return;
+    await fetch(`/api/leads/${leadId}/fees/installments?installmentId=${installmentId}`, { method: "DELETE" });
+    queryClient.invalidateQueries({ queryKey: ["fees", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["fees-summary"] });
+  }
 
   function openFeeDialog() {
     if (feeRecord) {
@@ -105,10 +167,13 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
         body: JSON.stringify({ amount: Number(payForm.amount), method: payForm.method, reference: payForm.reference || null, paidAt: payForm.paidAt || null, notes: payForm.notes || null }),
       });
       if (res.ok) {
+        const d = await res.json();
         setShowPaymentDialog(false);
         setPayForm({ amount: "", method: "CASH", reference: "", paidAt: "", notes: "" });
         queryClient.invalidateQueries({ queryKey: ["fees", leadId] });
-        toast({ title: "Payment recorded" });
+        queryClient.invalidateQueries({ queryKey: ["fees-summary"] });
+        queryClient.invalidateQueries({ queryKey: ["lead"] });
+        toast({ title: `Payment recorded — Receipt #${d.payment?.receiptNo ?? ""}`, description: "Use the receipt icon next to the payment to print it." });
       } else {
         const d = await res.json();
         toast({ variant: "destructive", title: "Error", description: d.error });
@@ -122,6 +187,8 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
     if (!confirm("Delete this payment?")) return;
     await fetch(`/api/leads/${leadId}/fees/payments?paymentId=${paymentId}`, { method: "DELETE" });
     queryClient.invalidateQueries({ queryKey: ["fees", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["fees-summary"] });
+    queryClient.invalidateQueries({ queryKey: ["lead"] });
     toast({ title: "Payment deleted" });
   }
 
@@ -167,6 +234,49 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
             </div>
           </div>
 
+          {/* Instalment plan */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide flex items-center gap-1">
+                <CalendarClock size={12} />Instalment plan
+              </p>
+              {canManage && (
+                <div className="flex gap-2">
+                  <button onClick={() => setShowInstDialog(true)} className="text-xs text-blue-600 hover:underline">+ Add</button>
+                  <button onClick={() => { setPlanForm({ count: "3", firstDue: "" }); setShowPlanDialog(true); }} className="text-xs text-blue-600 hover:underline">
+                    {allocated.length ? "Replan" : "Monthly plan"}
+                  </button>
+                </div>
+              )}
+            </div>
+            {allocated.length === 0 ? (
+              <p className="text-xs text-gray-400 bg-gray-50 rounded-lg px-3 py-2">No due dates set — add a plan so reception sees when fees are due.</p>
+            ) : (
+              <>
+                {allocated.map(({ installment: i, remaining, state }) => (
+                  <div key={i.id} className="flex items-center justify-between group bg-gray-50 rounded-lg px-3 py-2">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">NPR {i.amount.toLocaleString()}</p>
+                      <p className="text-xs text-gray-400">Due {new Date(i.dueDate).toLocaleDateString()}{i.notes ? ` · ${i.notes}` : ""}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {state !== "PAID" && remaining < i.amount && <span className="text-[11px] text-gray-500">NPR {remaining.toLocaleString()} left</span>}
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${STATE_STYLE[state].cls}`}>{STATE_STYLE[state].label}</span>
+                      {canManage && (
+                        <button onClick={() => deleteInstallment(i.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-opacity" title="Remove">
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {Math.abs(planTotal - netFee) > 0.5 && (
+                  <p className="text-[11px] text-amber-600">Plan totals NPR {planTotal.toLocaleString()}, net fee is NPR {netFee.toLocaleString()}.</p>
+                )}
+              </>
+            )}
+          </div>
+
           {feeRecord.payments.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Payments</p>
@@ -181,6 +291,9 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
                   </div>
                   <div className="flex items-center gap-2">
                     <p className="text-xs text-gray-400">{new Date(p.paidAt).toLocaleDateString()}</p>
+                    <a href={`/receipts/${p.id}`} target="_blank" rel="noopener noreferrer" title={`Print receipt #${p.receiptNo}`} className="text-gray-400 hover:text-blue-600 flex items-center gap-0.5 text-[10px]">
+                      <Receipt size={13} />#{p.receiptNo}
+                    </a>
                     {role === "ADMIN" && (
                       <button onClick={() => deletePayment(p.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-opacity">
                         <Trash2 size={13} />
@@ -268,6 +381,66 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPaymentDialog(false)}>Cancel</Button>
             <Button onClick={addPayment} disabled={saving || !payForm.amount}>Record</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Monthly plan generator */}
+      <Dialog open={showPlanDialog} onOpenChange={setShowPlanDialog}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Monthly instalment plan</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-gray-500">Splits the remaining balance of <b>NPR {Math.max(0, balance).toLocaleString()}</b> into monthly instalments. This replaces any existing plan.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Number of instalments</Label>
+                <Input type="number" min={1} max={24} value={planForm.count} onChange={(e) => setPlanForm((f) => ({ ...f, count: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>First due date</Label>
+                <Input type="date" value={planForm.firstDue} onChange={(e) => setPlanForm((f) => ({ ...f, firstDue: e.target.value }))} />
+              </div>
+            </div>
+            {planPreview.length > 0 && (
+              <div className="rounded-lg border border-gray-100 divide-y divide-gray-50 text-sm">
+                {planPreview.map((p, i) => (
+                  <div key={i} className="flex justify-between px-3 py-1.5">
+                    <span className="text-gray-500">{p.dueDate.toLocaleDateString()}</span>
+                    <span className="font-medium">NPR {p.amount.toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPlanDialog(false)}>Cancel</Button>
+            <Button onClick={savePlan} disabled={saving || planPreview.length === 0 || balance <= 0}>Save plan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Single instalment */}
+      <Dialog open={showInstDialog} onOpenChange={setShowInstDialog}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add instalment</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Amount (NPR)</Label>
+                <Input type="number" value={instForm.amount} onChange={(e) => setInstForm((f) => ({ ...f, amount: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Due date</Label>
+                <Input type="date" value={instForm.dueDate} onChange={(e) => setInstForm((f) => ({ ...f, dueDate: e.target.value }))} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Note</Label>
+              <Input value={instForm.notes} onChange={(e) => setInstForm((f) => ({ ...f, notes: e.target.value }))} placeholder="e.g. 2nd month" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowInstDialog(false)}>Cancel</Button>
+            <Button onClick={addInstallment} disabled={saving || !instForm.amount || !instForm.dueDate}>Add</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

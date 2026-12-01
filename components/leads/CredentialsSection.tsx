@@ -106,6 +106,7 @@ export default function CredentialsSection({
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ["credentials", leadId] });
+      queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
       setDialogOpen(false);
       toast({ title: editing ? "Credential updated" : "Credential saved" });
     } finally {
@@ -117,6 +118,7 @@ export default function CredentialsSection({
     if (!deleteTarget) return;
     await fetch(`/api/leads/${leadId}/credentials/${deleteTarget.id}`, { method: "DELETE" });
     await queryClient.invalidateQueries({ queryKey: ["credentials", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); // refresh tab badges
     setDeleteTarget(null);
     toast({ title: "Deleted" });
   }

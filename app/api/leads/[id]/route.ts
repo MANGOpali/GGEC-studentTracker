@@ -14,61 +14,94 @@ async function getSession(req: NextRequest) {
   return getIronSession<SessionData>(req, res, sessionOptions);
 }
 
-const leadInclude = {
-  country: { select: { id: true, name: true } },
-  source: { select: { id: true, name: true } },
-  intake: { select: { id: true, name: true } },
-  branch: { select: { id: true, name: true } },
-  assignedCounsellor: { select: { id: true, name: true, email: true } },
-  createdBy: { select: { id: true, name: true } },
-  activities: {
-    include: { user: { select: { id: true, name: true, role: true } } },
-    orderBy: { createdAt: "desc" as const },
-    take: 50,
-  },
+type Ref = { id: string; name: string } | null;
+type Related = {
+  country: Ref; source: Ref; intake: Ref; branch: Ref;
+  assignedCounsellor: { id: string; name: string; email: string } | null;
+  teacher: Ref;
+  shift: { id: string; name: string; startTime: string; endTime: string; days: string[] } | null;
+  createdBy: Ref;
+  openTasks: number; documents: number; credentials: number; applications: number;
+  docTypes: string[] | null;
+  feeBalance: number | null;
+};
+type ActivityRow = {
+  id: string; action: string; metadata: Record<string, unknown> | null; createdAt: Date;
+  userId: string; userName: string | null; userRole: string | null;
 };
 
+/**
+ * Lead detail = 2 queries in parallel (one round trip): related names + tab counts,
+ * and the activity timeline with user names joined in. The database is remote, so
+ * this replaces ~10 queries over 2 rounds plus 5 extra requests from the page.
+ */
 async function buildLeadResponse(rawLead: Awaited<ReturnType<typeof prisma.lead.findFirst>>) {
   if (!rawLead) return null;
 
-  // Round 1 parallel: all direct relation + activities queries at once
-  const [country, source, intake, branch, assignedCounsellor, teacher, shift, createdBy, activities] = await Promise.all([
-    rawLead.countryId ? prisma.country.findUnique({ where: { id: rawLead.countryId }, select: { id: true, name: true } }) : Promise.resolve(null),
-    prisma.leadSource.findUnique({ where: { id: rawLead.sourceId }, select: { id: true, name: true } }),
-    rawLead.intakeId ? prisma.intake.findUnique({ where: { id: rawLead.intakeId }, select: { id: true, name: true } }) : Promise.resolve(null),
-    rawLead.branchId ? prisma.branch.findUnique({ where: { id: rawLead.branchId }, select: { id: true, name: true } }) : Promise.resolve(null),
-    rawLead.assignedCounsellorId ? prisma.user.findUnique({ where: { id: rawLead.assignedCounsellorId }, select: { id: true, name: true, email: true } }) : Promise.resolve(null),
-    rawLead.teacherId ? prisma.user.findUnique({ where: { id: rawLead.teacherId }, select: { id: true, name: true } }) : Promise.resolve(null),
-    rawLead.shiftId ? prisma.shift.findUnique({ where: { id: rawLead.shiftId }, select: { id: true, name: true, startTime: true, endTime: true, days: true } }) : Promise.resolve(null),
-    prisma.user.findUnique({ where: { id: rawLead.createdById }, select: { id: true, name: true } }),
-    prisma.leadActivity.findMany({
-      where: { leadId: rawLead.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: { id: true, action: true, metadata: true, createdAt: true, userId: true },
-    }),
+  const [[rel], activities] = await Promise.all([
+    prisma.$queryRaw<Related[]>`
+      SELECT
+        CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('id', c.id, 'name', c.name) END AS country,
+        CASE WHEN s.id IS NULL THEN NULL ELSE json_build_object('id', s.id, 'name', s.name) END AS source,
+        CASE WHEN i.id IS NULL THEN NULL ELSE json_build_object('id', i.id, 'name', i.name) END AS intake,
+        CASE WHEN b.id IS NULL THEN NULL ELSE json_build_object('id', b.id, 'name', b.name) END AS branch,
+        CASE WHEN co.id IS NULL THEN NULL ELSE json_build_object('id', co.id, 'name', co.name, 'email', co.email) END AS "assignedCounsellor",
+        CASE WHEN te.id IS NULL THEN NULL ELSE json_build_object('id', te.id, 'name', te.name) END AS teacher,
+        CASE WHEN sh.id IS NULL THEN NULL ELSE json_build_object('id', sh.id, 'name', sh.name, 'startTime', sh."startTime", 'endTime', sh."endTime", 'days', sh.days) END AS shift,
+        CASE WHEN cb.id IS NULL THEN NULL ELSE json_build_object('id', cb.id, 'name', cb.name) END AS "createdBy",
+        (SELECT count(*)::int FROM "LeadTask" t WHERE t."leadId" = l.id AND t.status <> 'DONE') AS "openTasks",
+        (SELECT count(*)::int FROM "LeadDocument" d WHERE d."leadId" = l.id) AS documents,
+        (SELECT count(*)::int FROM "StudentCredential" sc WHERE sc."leadId" = l.id) AS credentials,
+        (SELECT count(*)::int FROM "LeadApplication" a WHERE a."leadId" = l.id) AS applications,
+        (SELECT array_agg(DISTINCT d."docType") FROM "LeadDocument" d WHERE d."leadId" = l.id) AS "docTypes",
+        (SELECT (f."totalFee" - f.discount - COALESCE((SELECT SUM(p.amount) FROM "Payment" p WHERE p."feeRecordId" = f.id), 0))::float
+           FROM "FeeRecord" f WHERE f."leadId" = l.id) AS "feeBalance"
+      FROM "Lead" l
+      LEFT JOIN "Country" c ON c.id = l."countryId"
+      LEFT JOIN "LeadSource" s ON s.id = l."sourceId"
+      LEFT JOIN "Intake" i ON i.id = l."intakeId"
+      LEFT JOIN "Branch" b ON b.id = l."branchId"
+      LEFT JOIN "User" co ON co.id = l."assignedCounsellorId"
+      LEFT JOIN "User" te ON te.id = l."teacherId"
+      LEFT JOIN "Shift" sh ON sh.id = l."shiftId"
+      LEFT JOIN "User" cb ON cb.id = l."createdById"
+      WHERE l.id = ${rawLead.id}`,
+    prisma.$queryRaw<ActivityRow[]>`
+      SELECT a.id, a.action::text AS action, a.metadata, a."createdAt", a."userId",
+             u.name AS "userName", u.role::text AS "userRole"
+      FROM "LeadActivity" a
+      LEFT JOIN "User" u ON u.id = a."userId"
+      WHERE a."leadId" = ${rawLead.id}
+      ORDER BY a."createdAt" DESC
+      LIMIT 50`,
   ]);
-
-  // Round 2: fetch activity users (single IN query)
-  const activityUserIds = [...new Set(activities.map((a) => a.userId))];
-  const activityUsers = activityUserIds.length
-    ? await prisma.user.findMany({ where: { id: { in: activityUserIds } }, select: { id: true, name: true, role: true } })
-    : [];
-  const userMap = new Map(activityUsers.map((u) => [u.id, u]));
 
   return {
     ...rawLead,
-    country: rawLead.countryId ? (country ?? { id: rawLead.countryId, name: "—" }) : null,
-    source: source ?? { id: rawLead.sourceId, name: "—" },
-    intake,
-    branch,
-    assignedCounsellor,
-    teacher,
-    shift,
-    createdBy: createdBy ?? { id: rawLead.createdById, name: "—" },
+    country: rawLead.countryId ? (rel.country ?? { id: rawLead.countryId, name: "—" }) : null,
+    source: rel.source ?? { id: rawLead.sourceId, name: "—" },
+    intake: rel.intake,
+    branch: rel.branch,
+    assignedCounsellor: rel.assignedCounsellor,
+    teacher: rel.teacher,
+    shift: rel.shift,
+    createdBy: rel.createdBy ?? { id: rawLead.createdById, name: "—" },
+    // Tab badges + WhatsApp template data, so the page needs no extra requests
+    summary: {
+      openTasks: rel.openTasks,
+      documents: rel.documents,
+      credentials: rel.credentials,
+      applications: rel.applications,
+      docTypes: rel.docTypes ?? [],
+      feeBalance: rel.feeBalance,
+    },
     activities: activities.map((a) => ({
-      ...a,
-      user: userMap.get(a.userId) ?? { id: a.userId, name: "—", role: "COUNSELLOR" },
+      id: a.id,
+      action: a.action,
+      metadata: a.metadata,
+      createdAt: a.createdAt,
+      userId: a.userId,
+      user: { id: a.userId, name: a.userName ?? "—", role: a.userRole ?? "COUNSELLOR" },
     })),
   };
 }

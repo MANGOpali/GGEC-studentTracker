@@ -41,4 +41,18 @@
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+  /* Still scrolls (touch / trackpad / shift+wheel), but no visible bar */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Printing a page (e.g. Fees day closing): drop the app chrome, keep the content */
+@media print {
+  header, aside, nav, [data-print-hide] { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; }
 }

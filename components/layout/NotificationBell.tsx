@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { formatRelative } from "@/lib/utils";
@@ -26,6 +26,14 @@ export default function NotificationBell() {
     refetchInterval: 30_000, // poll every 30s
   });
 
+  // Escape closes the panel
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   const notifications: Notification[] = data?.notifications ?? [];
   const unreadCount: number = data?.unreadCount ?? 0;
 
@@ -42,6 +50,8 @@ export default function NotificationBell() {
   return (
     <div className="relative">
       <button onClick={handleOpen}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-expanded={open}
         className="relative p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors">
         <Bell size={20} />
         {unreadCount > 0 && (
@@ -54,11 +64,15 @@ export default function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-80 bg-white border rounded-xl shadow-lg z-50 overflow-hidden">
+          <div
+            role="dialog"
+            aria-label="Notifications"
+            className="fixed left-2 right-2 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white border rounded-xl shadow-lg z-50 overflow-hidden"
+          >
             <div className="p-3 border-b">
               <h3 className="font-semibold text-sm text-gray-800">Notifications</h3>
             </div>
-            <div className="max-h-80 overflow-y-auto">
+            <div className="max-h-[70vh] sm:max-h-80 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="p-6 text-center text-sm text-gray-500">No notifications</div>
               ) : (

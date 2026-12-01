@@ -1,11 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
+import AutoAssignCard from "./AutoAssignCard";
 
 export default function AdminSettingsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Settings</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
+        <AutoAssignCard />
         <Link href="/admin/integrations/google-sheets">
           <Card className="hover:shadow-md transition-shadow cursor-pointer">
             <CardHeader><CardTitle className="text-base">Google Sheets Sync</CardTitle></CardHeader>

@@ -1,19 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { startOfDay, endOfDay } from "date-fns";
+import { FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
+import { holdInactiveStudents } from "@/services/studentStatusService";
+import { nepalDayBounds } from "@/lib/nepalTime";
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
+  // Vercel Cron sends "Authorization: Bearer <CRON_SECRET>"
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const now = new Date();
-  const todayStart = startOfDay(now);
-  const todayEnd = endOfDay(now);
+    const { todayStart, todayEnd } = nepalDayBounds(now); // office day in Nepal time
 
   // Find all non-archived leads with follow-up due today or overdue
   const leads = await prisma.lead.findMany({
     where: {
       isArchived: false,
       nextFollowUpAt: { lte: todayEnd },
-      status: { notIn: ["CLOSED", "NOT_INTERESTED", "NOT_ELIGIBLE", "ENROLLED", "VISA_GRANTED", "COMPLETED", "DROPPED", "NO_SHOW"] },
+      status: { notIn: [...FOLLOWUP_EXCLUDED_STATUSES] },
     },
     select: {
       id: true,
@@ -25,7 +31,13 @@ export async function GET(_request: NextRequest) {
     },
   });
 
-  if (leads.length === 0) return NextResponse.json({ notified: 0 });
+  // Students who stopped attending move to Hold (see studentStatusService for the safety rule)
+  const held = await holdInactiveStudents().catch((e) => {
+    console.error("Auto-hold failed:", e);
+    return [];
+  });
+
+  if (leads.length === 0) return NextResponse.json({ notified: 0, heldStudents: held.length });
 
   // Avoid duplicate notifications: skip leads already notified today
   const existingToday = await prisma.notification.findMany({
@@ -80,5 +92,5 @@ export async function GET(_request: NextRequest) {
     await prisma.notification.createMany({ data: rows });
   }
 
-  return NextResponse.json({ notified: rows.length, leads: leads.length });
+  return NextResponse.json({ notified: rows.length, leads: leads.length, heldStudents: held.length });
 }

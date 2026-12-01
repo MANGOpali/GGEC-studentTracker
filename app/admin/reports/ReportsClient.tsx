@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { TrendingUp, Users, Award, Target, Globe, Megaphone } from "lucide-react";
 import FeesReportSection from "@/components/reports/FeesReportSection";
+import ConversionReportSection from "@/components/reports/ConversionReportSection";
 
 interface SourceStat {
   sourceName: string;
@@ -107,8 +108,13 @@ export default function ReportsClient() {
       <Tabs defaultValue="sources">
         <TabsList>
           <TabsTrigger value="sources">Source Analytics</TabsTrigger>
+          <TabsTrigger value="conversion">Conversion</TabsTrigger>
           <TabsTrigger value="fees">Fees &amp; Payments</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="conversion" className="mt-6">
+          <ConversionReportSection />
+        </TabsContent>
 
         <TabsContent value="fees" className="mt-6">
           <FeesReportSection />

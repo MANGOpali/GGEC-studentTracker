@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, BookOpen, UserPlus, Calendar, LogOut, Menu, X, Library } from "lucide-react";
+import { LayoutDashboard, BookOpen, UserPlus, Calendar, LogOut, Menu, X, Library, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NotificationBell from "./NotificationBell";
 import Image from "next/image";
@@ -13,6 +13,7 @@ const navItems = [
   { href: "/counsellor/leads", label: "My Leads", icon: BookOpen },
   { href: "/leads/new", label: "Add Lead", icon: UserPlus },
   { href: "/counsellor/followups", label: "Follow-ups", icon: Calendar },
+  { href: "/counsellor/applications", label: "Applications", icon: FileText },
   { href: "/counsellor/resources", label: "Resources", icon: Library },
 ];
 
@@ -33,6 +34,19 @@ export default function CounsellorLayout({
   }, [router]);
 
   useEffect(() => { setPendingHref(null); setMobileOpen(false); }, [pathname]);
+
+  // Mobile menu: Escape closes it; the page behind doesn't scroll while it's open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileOpen(false); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [mobileOpen]);
+
+  const isMobileActive = (href: string) =>
+    pendingHref ? pendingHref === href : pathname === href || pathname.startsWith(href + "/");
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -82,16 +96,18 @@ export default function CounsellorLayout({
             <button onClick={handleLogout} title="Sign out" className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
               <LogOut size={16} />
             </button>
-            <button className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100" onClick={() => setMobileOpen(!mobileOpen)}>
+            <button className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100" onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-nav">
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
 
         {mobileOpen && (
-          <div className="lg:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-1 shadow-md">
+          <>
+          <div className="lg:hidden fixed inset-0 top-16 bg-black/30 z-40" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <nav id="mobile-nav" className="lg:hidden absolute inset-x-0 top-full z-50 border-t border-gray-100 bg-white px-4 py-3 space-y-1 shadow-lg max-h-[calc(100vh-4rem)] overflow-y-auto">
             {navItems.map((item) => {
-              const active = pathname === item.href;
+              const active = isMobileActive(item.href);
               return (
                 <Link key={item.href} href={item.href} onClick={() => { setPendingHref(item.href); setMobileOpen(false); }}
                   className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
@@ -109,7 +125,8 @@ export default function CounsellorLayout({
               </div>
               <button onClick={handleLogout} className="text-xs text-red-500 hover:underline">Sign out</button>
             </div>
-          </div>
+          </nav>
+          </>
         )}
       </header>
 

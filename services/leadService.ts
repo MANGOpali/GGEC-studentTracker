@@ -5,6 +5,7 @@ import { CreateLeadInput } from "@/lib/validations";
 import { LeadStatus, LeadType } from "@prisma/client";
 import { format } from "date-fns";
 import { notifyAdmins } from "@/services/notificationService";
+import { autoAssignLead } from "@/services/autoAssignService";
 
 export async function getNextLeadSequence(): Promise<number> {
   const year = new Date().getFullYear();
@@ -92,6 +93,18 @@ export async function createLead(data: CreateLeadInput, createdById: string, tea
       metadata: { leadId: lead.leadId, studentName: lead.studentName },
     },
   });
+
+  // Auto-assign study-abroad leads that arrive without a counsellor
+  if (!lead.assignedCounsellorId && lead.leadType === LeadType.STUDY_ABROAD) {
+    const assigned = await autoAssignLead(lead, createdById).catch((e) => {
+      console.error("Auto-assign failed:", e);
+      return null;
+    });
+    if (assigned) {
+      lead.assignedCounsellorId = assigned.id;
+      lead.assignedCounsellor = { name: assigned.name, email: "" };
+    }
+  }
 
   // Notify admins when a non-admin creates a lead (fire-and-forget)
   const creator = await prisma.user.findUnique({ where: { id: createdById }, select: { name: true, role: true } });

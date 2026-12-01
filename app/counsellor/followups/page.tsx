@@ -1,5 +1,5 @@
-import FollowUpsClient from "./FollowUpsClient";
+import FollowUpsClient from "@/components/leads/FollowUpsClient";
 
-export default function FollowUpsPage() {
+export default function CounsellorFollowUpsPage() {
   return <FollowUpsClient />;
 }

@@ -1,61 +1,72 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
+import { Prisma } from "@prisma/client";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { startOfDay, endOfDay, startOfMonth, endOfMonth } from "date-fns";
+import { FOLLOWUP_EXCLUDED_STATUSES, STALE_NEW_HOURS } from "@/lib/leadStages";
+import { startOfMonth, endOfMonth, subHours } from "date-fns";
+import { nepalDayBounds } from "@/lib/nepalTime";
 
-async function getSession(req: NextRequest) {
-  const res = NextResponse.next();
-  return getIronSession<SessionData>(req, res, sessionOptions);
-}
+type Stats = Record<
+  | "totalLeads" | "todaysLeads" | "newLeads" | "staleNew" | "followUpsDueToday" | "overdueFollowUps"
+  | "counsellingCompleted" | "applications" | "visaProcess" | "visaGranted" | "enrolled"
+  | "ieltsLeads" | "pteLeads" | "dateBookingLeads" | "ieltsInClass" | "pteInClass" | "bookingsConfirmed",
+  number
+>;
 
+// All dashboard KPIs in ONE query (FILTER clauses) — the database is remote, so
+// 16 separate counts cost far more in round trips than the counting itself.
 export async function GET(request: NextRequest) {
-  const session = await getSession(request);
+  const session = await getIronSession<SessionData>(request, NextResponse.next(), sessionOptions);
   if (!session.userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const now = new Date();
-  const todayStart = startOfDay(now);
-  const todayEnd = endOfDay(now);
+    const { todayStart, todayEnd } = nepalDayBounds(now); // office day in Nepal time
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
+  const uid = session.userId;
+  const excluded = [...FOLLOWUP_EXCLUDED_STATUSES];
+  const staleBefore = subHours(now, STALE_NEW_HOURS);
 
   const roleFilter =
     session.role === "COUNSELLOR"
-      ? { OR: [{ assignedCounsellorId: session.userId }, { createdById: session.userId }] }
+      ? Prisma.sql`(l."assignedCounsellorId" = ${uid} OR l."createdById" = ${uid})`
       : session.role === "RECEPTIONIST"
-      ? { createdById: session.userId }
+      ? Prisma.sql`l."createdById" = ${uid}`
       : session.role === "TEACHER"
-      ? { OR: [{ teacherId: session.userId }, { createdById: session.userId }] }
-      : {};
+      ? Prisma.sql`(l."teacherId" = ${uid} OR l."createdById" = ${uid})`
+      : Prisma.sql`true`;
 
-  const [
-    totalLeads, todaysLeads, newLeads, followUpsDueToday, overdueFollowUps,
-    counsellingCompleted, applications, visaProcess, visaGranted, enrolled,
-    ieltsLeads, pteLeads, dateBookingLeads,
-    ieltsInClass, pteInClass, bookingsConfirmed,
-  ] = await Promise.all([
-    prisma.lead.count({ where: { ...roleFilter, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, createdAt: { gte: todayStart, lte: todayEnd }, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: "NEW", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, nextFollowUpAt: { gte: todayStart, lte: todayEnd }, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, nextFollowUpAt: { lt: todayStart }, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: "COUNSELLING_COMPLETED", createdAt: { gte: monthStart, lte: monthEnd }, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: { in: ["APPLICATION_STARTED", "APPLICATION_SUBMITTED", "OFFER_RECEIVED"] }, isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: "VISA_PROCESS", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: "VISA_GRANTED", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, status: "ENROLLED", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "IELTS_CLASS", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "PTE_CLASS", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "DATE_BOOKING", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "IELTS_CLASS", status: "IN_CLASS", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "PTE_CLASS", status: "IN_CLASS", isArchived: false } }),
-    prisma.lead.count({ where: { ...roleFilter, leadType: "DATE_BOOKING", status: "CONFIRMED", isArchived: false } }),
-  ]);
+  const [stats] = await prisma.$queryRaw<Stats[]>`
+    SELECT
+      count(*)::int AS "totalLeads",
+      count(*) FILTER (WHERE l."createdAt" BETWEEN ${todayStart} AND ${todayEnd})::int AS "todaysLeads",
+      count(*) FILTER (WHERE l.status = 'NEW')::int AS "newLeads",
+      count(*) FILTER (WHERE l.status = 'NEW' AND l."createdAt" < ${staleBefore})::int AS "staleNew",
+      count(*) FILTER (WHERE l."nextFollowUpAt" BETWEEN ${todayStart} AND ${todayEnd}
+                         AND l.status::text <> ALL(${excluded}))::int AS "followUpsDueToday",
+      count(*) FILTER (WHERE l."nextFollowUpAt" < ${todayStart}
+                         AND l.status::text <> ALL(${excluded}))::int AS "overdueFollowUps",
+      -- counselling actually completed this month, from the activity log
+      count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM "LeadActivity" a
+        WHERE a."leadId" = l.id
+          AND a."createdAt" BETWEEN ${monthStart} AND ${monthEnd}
+          AND (a.action = 'COMPLETE_COUNSELLING'
+               OR (a.action = 'CHANGE_STATUS' AND a.metadata->>'to' = 'COUNSELLING_COMPLETED'))
+      ))::int AS "counsellingCompleted",
+      count(*) FILTER (WHERE l.status IN ('APPLICATION_STARTED', 'APPLICATION_SUBMITTED', 'OFFER_RECEIVED'))::int AS "applications",
+      count(*) FILTER (WHERE l.status = 'VISA_PROCESS')::int AS "visaProcess",
+      count(*) FILTER (WHERE l.status = 'VISA_GRANTED')::int AS "visaGranted",
+      count(*) FILTER (WHERE l.status = 'ENROLLED')::int AS "enrolled",
+      count(*) FILTER (WHERE l."leadType" = 'IELTS_CLASS')::int AS "ieltsLeads",
+      count(*) FILTER (WHERE l."leadType" = 'PTE_CLASS')::int AS "pteLeads",
+      count(*) FILTER (WHERE l."leadType" = 'DATE_BOOKING')::int AS "dateBookingLeads",
+      count(*) FILTER (WHERE l."leadType" = 'IELTS_CLASS' AND l.status = 'IN_CLASS')::int AS "ieltsInClass",
+      count(*) FILTER (WHERE l."leadType" = 'PTE_CLASS' AND l.status = 'IN_CLASS')::int AS "pteInClass",
+      count(*) FILTER (WHERE l."leadType" = 'DATE_BOOKING' AND l.status = 'CONFIRMED')::int AS "bookingsConfirmed"
+    FROM "Lead" l
+    WHERE l."isArchived" = false AND ${roleFilter}`;
 
-  return NextResponse.json({
-    totalLeads, todaysLeads, newLeads, followUpsDueToday, overdueFollowUps,
-    counsellingCompleted, applications, visaProcess, visaGranted, enrolled,
-    ieltsLeads, pteLeads, dateBookingLeads,
-    ieltsInClass, pteInClass, bookingsConfirmed,
-  });
+  return NextResponse.json(stats);
 }

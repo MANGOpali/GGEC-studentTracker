@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -22,8 +22,18 @@ import FeeSection from "@/components/leads/FeeSection";
 import TasksSection from "@/components/leads/TasksSection";
 import DocumentsSection from "@/components/leads/DocumentsSection";
 import CredentialsSection from "@/components/leads/CredentialsSection";
+import ApplicationsSection from "@/components/leads/ApplicationsSection";
+import DocumentChecklist from "@/components/leads/DocumentChecklist";
+import WhatsAppMenu from "@/components/leads/WhatsAppMenu";
+import { checklistFor } from "@/lib/checklists";
+import LogCallDialog, { type CallTarget } from "@/components/leads/LogCallDialog";
+import FollowUpPicker from "@/components/leads/FollowUpPicker";
+import { FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
+import { CALL_OUTCOME_LABELS } from "@/lib/callOutcomes";
+import { format } from "date-fns";
 import { formatDate, formatDateTime, formatRelative, STATUS_LABELS, LEAD_TYPE_LABELS, LEAD_TYPE_COLORS, STATUSES_BY_TYPE, EDUCATION_LEVELS } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import CountryFlag from "@/components/ui/CountryFlag";
 import { useToast } from "@/components/ui/use-toast";
 
 interface Lead {
@@ -31,6 +41,11 @@ interface Lead {
   email: string | null; educationLevel: string; status: string; leadType: string;
   bookingDate: string | null; course: string | null; notes: string | null;
   followUpNotes: string | null; referredBy: string | null;
+  checklist: Record<string, boolean> | null;
+  summary?: {
+    openTasks: number; documents: number; credentials: number; applications: number;
+    docTypes: string[]; feeBalance: number | null;
+  };
   nextFollowUpAt: string | null; lastContactedAt: string | null;
   createdAt: string; updatedAt: string;
   academicInfo: Record<string, string> | null; englishTest: Record<string, string> | null;
@@ -54,6 +69,9 @@ const ACTION_LABELS: Record<string, string> = {
   ADD_NOTE: "Added note", SCHEDULE_FOLLOWUP: "Scheduled follow-up",
   COMPLETE_COUNSELLING: "Completed counselling", ARCHIVE_LEAD: "Archived lead",
   LOGIN: "Logged in",
+  LOG_CALL: "Logged a call", MESSAGE_SENT: "Sent a message",
+  FEE_UPDATED: "Updated fees", PAYMENT_RECORDED: "Recorded a payment", PAYMENT_DELETED: "Deleted a payment",
+  APPLICATION_UPDATED: "Updated an application",
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -63,6 +81,11 @@ const ACTION_COLORS: Record<string, string> = {
   SCHEDULE_FOLLOWUP: "bg-purple-100 text-purple-600",
   ASSIGN_LEAD: "bg-teal-100 text-teal-600",
   UPDATE_LEAD: "bg-gray-100 text-gray-600",
+  LOG_CALL: "bg-green-100 text-green-600",
+  MESSAGE_SENT: "bg-emerald-100 text-emerald-600",
+  PAYMENT_RECORDED: "bg-emerald-100 text-emerald-600",
+  PAYMENT_DELETED: "bg-red-100 text-red-600",
+  APPLICATION_UPDATED: "bg-indigo-100 text-indigo-600",
 };
 
 const TYPE_CONFIG: Record<string, { bar: string; light: string; text: string }> = {
@@ -71,6 +94,9 @@ const TYPE_CONFIG: Record<string, { bar: string; light: string; text: string }> 
   PTE_CLASS:    { bar: "bg-orange-500", light: "bg-orange-50", text: "text-orange-600" },
   DATE_BOOKING: { bar: "bg-teal-500",   light: "bg-teal-50",   text: "text-teal-600" },
 };
+
+const DETAIL_TABS = ["overview", "activity", "applications", "tasks", "documents", "credentials", "fees"] as const;
+type DetailTab = (typeof DETAIL_TABS)[number];
 
 function InfoRow({ label, value, icon: Icon }: { label: string; value: React.ReactNode; icon?: React.ElementType }) {
   return (
@@ -154,17 +180,69 @@ export default function LeadDetailClient({ id }: { id: string }) {
   const [showEditDialog,     setShowEditDialog]     = useState(false);
   const [showAddProgramDialog, setShowAddProgramDialog] = useState(false);
   const [newStatus,     setNewStatus]     = useState("");
+  const [statusFollowUp, setStatusFollowUp] = useState("");
+  const [callTarget,    setCallTarget]    = useState<CallTarget | null>(null);
   const [note,          setNote]          = useState("");
   const [followUpDate,  setFollowUpDate]  = useState("");
   const [followUpNotes, setFollowUpNotes] = useState("");
   const [saving,        setSaving]        = useState(false);
   const [addingProgram, setAddingProgram] = useState(false);
   const [editFields,    setEditFields]    = useState<Record<string, string>>({});
+  const [activeTab,     setActiveTab]     = useState<DetailTab>("overview");
+
+  // Restore tab from the URL hash (e.g. /leads/abc#documents)
+  useEffect(() => {
+    const h = window.location.hash.slice(1) as DetailTab;
+    if (DETAIL_TABS.includes(h)) setActiveTab(h);
+  }, []);
 
   if (isLoading || !lead) return <LeadDetailSkeleton />;
 
+  // Counts come with the lead itself (one request); each tab loads its own detail when opened
+  const summary = lead.summary;
+  const isStudyAbroad = lead.leadType === "STUDY_ABROAD";
+  const hasFees = lead.leadType === "IELTS_CLASS" || lead.leadType === "PTE_CLASS";
+  const visibleTabs: { key: DetailTab; label: string; icon: React.ElementType; count?: number }[] = [
+    { key: "overview",    label: "Overview",    icon: User },
+    { key: "activity",    label: "Activity",    icon: Clock,      count: lead.activities.length },
+    ...(isStudyAbroad ? [{ key: "applications" as DetailTab, label: "Applications", icon: GraduationCap, count: summary?.applications }] : []),
+    { key: "tasks",       label: "Tasks",       icon: CheckCircle, count: summary?.openTasks },
+    { key: "documents",   label: "Documents",   icon: FileText,   count: summary?.documents },
+    { key: "credentials", label: "Credentials", icon: Tag,        count: summary?.credentials },
+    ...(hasFees ? [{ key: "fees" as DetailTab, label: "Fees", icon: DollarSign }] : []),
+  ];
+
+  // A #fees hash on a non-class lead falls back to Overview
+  const currentTab: DetailTab =
+    (activeTab === "fees" && !hasFees) || (activeTab === "applications" && !isStudyAbroad) ? "overview" : activeTab;
+
+  function selectTab(tab: DetailTab) {
+    setActiveTab(tab);
+    window.history.replaceState(null, "", tab === "overview" ? window.location.pathname : `#${tab}`);
+  }
+
+  const uploadedDocTypes = new Set(summary?.docTypes ?? []);
+  const missingDocs = isStudyAbroad
+    ? checklistFor(lead.country?.name).filter((i) => !uploadedDocTypes.has(i) && !lead.checklist?.[i])
+    : [];
+  const feeBalance = summary?.feeBalance ?? null;
+  const programme = isStudyAbroad
+    ? (lead.country ? `study in ${lead.country.name}` : "studying abroad")
+    : (LEAD_TYPE_LABELS[lead.leadType] ?? "your course");
+
   const typeConfig = TYPE_CONFIG[lead.leadType] ?? { bar: "bg-gray-400", light: "bg-gray-50", text: "text-gray-600" };
   const isOverdue = lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date();
+
+  // Every open lead must leave the status dialog with a next step scheduled
+  const statusNeedsFollowUp = !!newStatus && !(FOLLOWUP_EXCLUDED_STATUSES as readonly string[]).includes(newStatus);
+  function openStatusDialog() {
+    setNewStatus(lead!.status);
+    const next = lead!.nextFollowUpAt && new Date(lead!.nextFollowUpAt) > new Date()
+      ? format(new Date(lead!.nextFollowUpAt), "yyyy-MM-dd'T'HH:mm")
+      : "";
+    setStatusFollowUp(next);
+    setShowStatusDialog(true);
+  }
 
   function openEdit() {
     setEditFields({
@@ -220,7 +298,9 @@ export default function LeadDetailClient({ id }: { id: string }) {
   async function changeStatus() {
     setSaving(true);
     try {
-      const res = await fetch(`/api/leads/${lead!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: newStatus }) });
+      const body: Record<string, string> = { status: newStatus };
+      if (statusFollowUp && statusNeedsFollowUp) body.nextFollowUpAt = new Date(statusFollowUp).toISOString();
+      const res = await fetch(`/api/leads/${lead!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (res.ok) { await queryClient.invalidateQueries({ queryKey: ["lead", id] }); setShowStatusDialog(false); toast({ title: "Status updated" }); }
     } finally { setSaving(false); }
   }
@@ -260,6 +340,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base font-bold text-gray-900 leading-tight">{lead.studentName}</h1>
+                {lead.country && <CountryFlag country={lead.country.name} />}
                 <StatusBadge status={lead.status} />
                 <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", LEAD_TYPE_COLORS[lead.leadType] ?? "bg-gray-100 text-gray-600")}>
                   {LEAD_TYPE_LABELS[lead.leadType] ?? lead.leadType}
@@ -273,7 +354,30 @@ export default function LeadDetailClient({ id }: { id: string }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap">
+            <a href={`tel:${lead.phone}`} title="Call" className="w-8 h-8 rounded-lg border border-green-200 flex items-center justify-center text-green-600 hover:bg-green-50 transition-colors">
+              <Phone size={14} />
+            </a>
+            <Button variant="outline" size="sm" onClick={() => setCallTarget(lead)} className="h-8 text-xs px-2.5 gap-1 border-green-200 text-green-700 hover:bg-green-50">
+              <Phone size={12} />Log call
+            </Button>
+            <WhatsAppMenu
+              leadId={lead.id}
+              phone={lead.phone}
+              context={{
+                studentName: lead.studentName,
+                staffName: meData?.user?.name ?? "Global Gate",
+                leadType: lead.leadType,
+                programme,
+                nextFollowUpAt: lead.nextFollowUpAt,
+                shift: lead.shift,
+                balance: feeBalance,
+                missingDocs,
+              }}
+            />
+            <button onClick={() => setShowFollowUpDialog(true)} title="Schedule follow-up" className="w-8 h-8 rounded-lg border border-purple-200 flex items-center justify-center text-purple-500 hover:bg-purple-50 transition-colors">
+              <Calendar size={14} />
+            </button>
             <button onClick={() => { setNote(""); setShowNoteDialog(true); }} title="Add note" className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors">
               <MessageSquare size={14} />
             </button>
@@ -283,7 +387,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
             <Button variant="outline" size="sm" onClick={openEdit} className="gap-1.5 h-8 text-xs px-3">
               <Pencil size={12} /><span className="hidden xs:inline">Edit</span>
             </Button>
-            <Button size="sm" onClick={() => { setNewStatus(lead.status); setShowStatusDialog(true); }} className="gap-1.5 h-8 text-xs px-3">
+            <Button size="sm" onClick={openStatusDialog} className="gap-1.5 h-8 text-xs px-3">
               <Zap size={12} /><span className="hidden xs:inline">Status</span>
             </Button>
           </div>
@@ -291,108 +395,207 @@ export default function LeadDetailClient({ id }: { id: string }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Left: main content */}
-        <div className="lg:col-span-2 space-y-5">
-
-          {/* Student Details */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-100">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Student</span>
-            </div>
-            <div className="px-5 py-2 grid grid-cols-2 sm:grid-cols-3 gap-x-6">
-              <Field label="Phone" value={lead.phone} />
-              <Field label="Email" value={lead.email || "—"} />
-              <Field label="Education" value={lead.educationLevel} />
-              {lead.country && <Field label="Country" value={lead.country.name} />}
-              {lead.course   && <Field label="Course"  value={lead.course} />}
-              {lead.intake   && <Field label="Intake"  value={lead.intake.name} />}
-              {lead.leadType === "DATE_BOOKING" && lead.bookingDate && (
-                <Field label="Booking Date" value={formatDate(lead.bookingDate)} />
-              )}
-              {lead.academicInfo && Object.entries(lead.academicInfo).map(([k, v]) => v ? (
-                <Field key={k} label={k.replace(/([A-Z])/g, " $1")} value={v} />
-              ) : null)}
-            </div>
-            {lead.notes && (
-              <div className="mx-5 mb-4 mt-1 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
-                <p className="text-xs font-semibold text-amber-600 mb-1">Notes</p>
-                <p className="text-sm text-amber-900 whitespace-pre-line leading-relaxed">{lead.notes}</p>
-              </div>
-            )}
+        {/* Left: tabbed content */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex gap-0.5 p-1 bg-gray-100/80 rounded-xl overflow-x-auto no-scrollbar">
+            {visibleTabs.map((t) => {
+              const active = currentTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => selectTab(t.key)}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-all",
+                    active ? "bg-white text-blue-700 shadow-sm" : "text-gray-500 hover:text-gray-800 hover:bg-white/60",
+                  )}
+                >
+                  <t.icon size={13} className={active ? "text-blue-600" : "text-gray-400"} />
+                  {t.label}
+                  {!!t.count && (
+                    <span className={cn(
+                      "text-[10px] min-w-[16px] px-1 py-px rounded-full tabular-nums",
+                      active ? "bg-blue-50 text-blue-700" : "bg-gray-200/80 text-gray-500",
+                    )}>{t.count}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Tasks */}
-          <TasksSection leadId={lead.id} myUserId={meData?.user?.id ?? ""} myRole={myRole} />
-
-          {/* Documents */}
-          <DocumentsSection leadId={lead.id} myRole={myRole} />
-
-          {/* Portal Credentials */}
-          <CredentialsSection leadId={lead.id} myRole={myRole} />
-
-          {/* Activity Timeline */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Activity</span>
-                {lead.activities.length > 0 && <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{lead.activities.length}</span>}
-              </div>
-              <button onClick={() => { setNote(""); setShowNoteDialog(true); }} className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
-                <MessageSquare size={11} />Note
-              </button>
-            </div>
-
-            <div className="px-5 py-4">
-              {lead.activities.length === 0 ? (
-                <div className="text-center py-8 text-gray-400">
-                  <Clock size={28} className="mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No activity yet</p>
+          {currentTab === "overview" && (
+            <>
+              {/* Student Details */}
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-3 border-b border-gray-100">
+                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Student</span>
                 </div>
-              ) : (
-                <div className="relative">
-                  {/* vertical timeline line */}
-                  <div className="absolute left-3.5 top-2 bottom-2 w-px bg-gray-100" />
-                  <div className="space-y-4">
-                    {lead.activities.map((activity) => (
-                      <div key={activity.id} className="flex gap-4 relative">
-                        <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 z-10 ring-2 ring-white",
-                          ACTION_COLORS[activity.action] ?? "bg-gray-100 text-gray-500")}>
-                          {activity.user.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="flex-1 min-w-0 pt-0.5">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-semibold text-gray-800">{activity.user.name}</span>
-                            <span className="text-sm text-gray-500">{ACTION_LABELS[activity.action] || activity.action}</span>
+                <div className="px-5 py-2 grid grid-cols-2 sm:grid-cols-3 gap-x-6">
+                  <Field label="Phone" value={lead.phone} />
+                  <Field label="Email" value={lead.email || "—"} />
+                  <Field label="Education" value={lead.educationLevel} />
+                  {lead.country && <Field label="Country" value={lead.country.name} />}
+                  {lead.course   && <Field label="Course"  value={lead.course} />}
+                  {lead.intake   && <Field label="Intake"  value={lead.intake.name} />}
+                  {lead.leadType === "DATE_BOOKING" && lead.bookingDate && (
+                    <Field label="Booking Date" value={formatDate(lead.bookingDate)} />
+                  )}
+                  {lead.academicInfo && Object.entries(lead.academicInfo).map(([k, v]) => v ? (
+                    <Field key={k} label={k.replace(/([A-Z])/g, " $1")} value={v} />
+                  ) : null)}
+                </div>
+                {lead.notes && (
+                  <div className="mx-5 mb-4 mt-1 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+                    <p className="text-xs font-semibold text-amber-600 mb-1">Notes</p>
+                    <p className="text-sm text-amber-900 whitespace-pre-line leading-relaxed">{lead.notes}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Latest activity preview */}
+              {lead.activities.length > 0 && (
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-5 py-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Latest activity</span>
+                    <button onClick={() => selectTab("activity")} className="text-xs text-blue-600 hover:underline">View all</button>
+                  </div>
+                  {lead.activities.slice(0, 3).map((a) => (
+                    <div key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
+                      <span className="text-gray-700 truncate">
+                        <span className="font-semibold">{a.user.name}</span>{" "}
+                        <span className="text-gray-500">{ACTION_LABELS[a.action] || a.action}</span>
+                        {a.action === "CHANGE_STATUS" && a.metadata?.to != null && (
+                          <span className="text-gray-500"> → {STATUS_LABELS[a.metadata.to as string] ?? String(a.metadata.to)}</span>
+                        )}
+                      </span>
+                      <span className="text-gray-400 flex-shrink-0">{formatRelative(a.createdAt)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {currentTab === "activity" && (
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Activity</span>
+                  {lead.activities.length > 0 && <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{lead.activities.length}</span>}
+                </div>
+                <button onClick={() => { setNote(""); setShowNoteDialog(true); }} className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                  <MessageSquare size={11} />Note
+                </button>
+              </div>
+
+              <div className="px-5 py-4">
+                {lead.activities.length === 0 ? (
+                  <div className="text-center py-8 text-gray-400">
+                    <Clock size={28} className="mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">No activity yet</p>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    {/* vertical timeline line */}
+                    <div className="absolute left-3.5 top-2 bottom-2 w-px bg-gray-100" />
+                    <div className="space-y-4">
+                      {lead.activities.map((activity) => (
+                        <div key={activity.id} className="flex gap-4 relative">
+                          <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 z-10 ring-2 ring-white",
+                            ACTION_COLORS[activity.action] ?? "bg-gray-100 text-gray-500")}>
+                            {activity.user.name.charAt(0).toUpperCase()}
                           </div>
-                          {activity.action === "CHANGE_STATUS" && activity.metadata && (
-                            <div className="flex items-center gap-1.5 mt-1">
-                              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.from as string]}</span>
-                              <ArrowLeft size={10} className="text-gray-400 rotate-180" />
-                              <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.to as string]}</span>
+                          <div className="flex-1 min-w-0 pt-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold text-gray-800">{activity.user.name}</span>
+                              <span className="text-sm text-gray-500">{ACTION_LABELS[activity.action] || activity.action}</span>
+                            </div>
+                            {activity.action === "CHANGE_STATUS" && activity.metadata && (
+                              <div className="flex items-center gap-1.5 mt-1">
+                                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.from as string]}</span>
+                                <ArrowLeft size={10} className="text-gray-400 rotate-180" />
+                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.to as string]}</span>
+                              </div>
+                            )}
+                            {activity.action === "ADD_NOTE" && activity.metadata?.note != null && (
+                              <p className="text-xs text-gray-600 mt-1 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 leading-relaxed">
+                                {String(activity.metadata.note)}
+                              </p>
+                            )}
+                            {activity.action === "LOG_CALL" && activity.metadata && (
+                            <div className="mt-1 space-y-1">
+                              <span className={cn("text-xs px-2 py-0.5 rounded-full",
+                                activity.metadata.outcome === "ANSWERED" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600")}>
+                                {CALL_OUTCOME_LABELS[String(activity.metadata.outcome)] ?? String(activity.metadata.outcome)}
+                              </span>
+                              {activity.metadata.note != null && (
+                                <p className="text-xs text-gray-600 bg-green-50 border border-green-100 rounded-lg px-3 py-2 leading-relaxed">{String(activity.metadata.note)}</p>
+                              )}
                             </div>
                           )}
-                          {activity.action === "ADD_NOTE" && activity.metadata?.note != null && (
-                            <p className="text-xs text-gray-600 mt-1 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 leading-relaxed">
-                              {String(activity.metadata.note)}
-                            </p>
+                          {activity.action === "MESSAGE_SENT" && activity.metadata?.template != null && (
+                            <p className="text-xs text-gray-500 mt-0.5">WhatsApp · {String(activity.metadata.template)}</p>
+                          )}
+                          {(activity.action === "PAYMENT_RECORDED" || activity.action === "PAYMENT_DELETED") && activity.metadata?.amount != null && (
+                            <p className="text-xs text-gray-500 mt-0.5">NPR {Number(activity.metadata.amount).toLocaleString()}{activity.metadata.receiptNo != null ? ` · Receipt #${String(activity.metadata.receiptNo)}` : ""}</p>
+                          )}
+                          {activity.action === "APPLICATION_UPDATED" && activity.metadata?.summary != null && (
+                            <p className="text-xs text-gray-500 mt-0.5">{String(activity.metadata.summary)}</p>
                           )}
                           {activity.action === "ASSIGN_LEAD" && activity.metadata && (
-                            <p className="text-xs text-gray-500 mt-0.5">→ {String(activity.metadata.counsellorName)}</p>
-                          )}
-                          <p className="text-xs text-gray-400 mt-1">{formatRelative(activity.createdAt)}</p>
+                              <p className="text-xs text-gray-500 mt-0.5">→ {String(activity.metadata.counsellorName)}{activity.metadata.auto ? " (auto)" : ""}</p>
+                            )}
+                            <p className="text-xs text-gray-400 mt-1">{formatRelative(activity.createdAt)}</p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
+
+          {currentTab === "tasks" && (
+            <TasksSection leadId={lead.id} myUserId={meData?.user?.id ?? ""} myRole={myRole} />
+          )}
+
+          {currentTab === "documents" && (
+            <>
+              {isStudyAbroad && (
+                <DocumentChecklist
+                  leadId={lead.id}
+                  countryName={lead.country?.name ?? null}
+                  checklist={lead.checklist}
+                  canEdit={myRole !== "TEACHER"}
+                />
+              )}
+              <DocumentsSection leadId={lead.id} myRole={myRole} />
+            </>
+          )}
+
+          {currentTab === "applications" && isStudyAbroad && (
+            <ApplicationsSection leadId={lead.id} canEdit={myRole !== "TEACHER"} />
+          )}
+
+          {currentTab === "credentials" && <CredentialsSection leadId={lead.id} myRole={myRole} />}
+
+          {currentTab === "fees" && hasFees && (
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
+                  <DollarSign size={13} className="text-emerald-500" />
+                </div>
+                <span className="text-sm font-semibold text-gray-700">Fees & Payments</span>
+              </div>
+              <div className="px-5 py-4">
+                <FeeSection leadId={lead.id} role={myRole} />
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right column */}
-        <div className="space-y-4">
-
+        {/* Right column: always-visible summary */}
+        <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           {/* Lead Info */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-100">
@@ -449,26 +652,11 @@ export default function LeadDetailClient({ id }: { id: string }) {
               </button>
             </div>
           </div>
-
-          {/* Fee & Payments */}
-          {(lead.leadType === "IELTS_CLASS" || lead.leadType === "PTE_CLASS") && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
-                  <DollarSign size={13} className="text-emerald-500" />
-                </div>
-                <span className="text-sm font-semibold text-gray-700">Fees & Payments</span>
-              </div>
-              <div className="px-5 py-4">
-                <FeeSection leadId={lead.id} role={myRole} />
-              </div>
-            </div>
-          )}
-
         </div>
       </div>
 
       {/* ── Dialogs ── */}
+      <LogCallDialog lead={callTarget} onClose={() => setCallTarget(null)} />
 
       {/* Edit Lead */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
@@ -669,9 +857,15 @@ export default function LeadDetailClient({ id }: { id: string }) {
               ))}
             </SelectContent>
           </Select>
+          {statusNeedsFollowUp && (
+            <div className="space-y-1.5">
+              <Label>Next follow-up <span className="text-amber-600">(required)</span></Label>
+              <FollowUpPicker value={statusFollowUp} onChange={setStatusFollowUp} required />
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowStatusDialog(false)}>Cancel</Button>
-            <Button onClick={changeStatus} disabled={saving || newStatus === lead.status}>Update</Button>
+            <Button onClick={changeStatus} disabled={saving || newStatus === lead.status || (statusNeedsFollowUp && !statusFollowUp)}>Update</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
