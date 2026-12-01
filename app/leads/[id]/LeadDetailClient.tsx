@@ -8,7 +8,7 @@ import {
   ArrowLeft, Calendar, MessageSquare, CheckCircle, AlertCircle, Pencil,
   Phone, Mail, GraduationCap, Globe, BookOpen, User, Building2, Zap,
   Clock, UserCheck, MapPin, Tag, FileText, MoreHorizontal, GraduationCap as TeacherIcon,
-  DollarSign, Loader2, Plus
+  DollarSign, Loader2, Plus, Check
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -74,6 +74,11 @@ const ACTION_LABELS: Record<string, string> = {
   FEE_UPDATED: "Updated fees", PAYMENT_RECORDED: "Recorded a payment", PAYMENT_DELETED: "Deleted a payment",
   APPLICATION_UPDATED: "Updated an application",
 };
+
+function activityLabel(a: { action: string; metadata?: Record<string, unknown> | null }) {
+  if (a.action === "SCHEDULE_FOLLOWUP" && a.metadata?.completed) return "Completed follow-up";
+  return ACTION_LABELS[a.action] || a.action;
+}
 
 const ACTION_COLORS: Record<string, string> = {
   CREATE_LEAD: "bg-green-100 text-green-600",
@@ -324,6 +329,22 @@ export default function LeadDetailClient({ id }: { id: string }) {
     } finally { setSaving(false); }
   }
 
+  async function completeFollowUp() {
+    if (!confirm("Mark this follow-up as done? It will be removed from the follow-up list.")) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/leads/${lead!.id}/followup`, { method: "DELETE" });
+      if (res.ok) {
+        await queryClient.invalidateQueries({ queryKey: ["lead", id] });
+        queryClient.invalidateQueries({ queryKey: ["followups"] });
+        queryClient.invalidateQueries({ queryKey: ["students"] });
+        toast({ title: "Follow-up done" });
+      } else {
+        toast({ variant: "destructive", title: "Could not complete the follow-up" });
+      }
+    } finally { setSaving(false); }
+  }
+
   return (
     <div className="max-w-5xl mx-auto space-y-5">
 
@@ -466,7 +487,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
                     <div key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
                       <span className="text-gray-700 truncate">
                         <span className="font-semibold">{a.user.name}</span>{" "}
-                        <span className="text-gray-500">{ACTION_LABELS[a.action] || a.action}</span>
+                        <span className="text-gray-500">{activityLabel(a)}</span>
                         {a.action === "CHANGE_STATUS" && a.metadata?.to != null && (
                           <span className="text-gray-500"> → {STATUS_LABELS[a.metadata.to as string] ?? String(a.metadata.to)}</span>
                         )}
@@ -511,7 +532,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
                           <div className="flex-1 min-w-0 pt-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm font-semibold text-gray-800">{activity.user.name}</span>
-                              <span className="text-sm text-gray-500">{ACTION_LABELS[activity.action] || activity.action}</span>
+                              <span className="text-sm text-gray-500">{activityLabel(activity)}</span>
                             </div>
                             {activity.action === "CHANGE_STATUS" && activity.metadata && (
                               <div className="flex items-center gap-1.5 mt-1">
@@ -651,9 +672,16 @@ export default function LeadDetailClient({ id }: { id: string }) {
               {lead.followUpNotes && (
                 <p className="text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-2 leading-relaxed">{lead.followUpNotes}</p>
               )}
-              <button onClick={() => setShowFollowUpDialog(true)} className="w-full text-xs text-indigo-600 hover:text-indigo-700 font-medium py-1 text-left flex items-center gap-1 mt-1">
-                <Calendar size={11} />{lead.nextFollowUpAt ? "Reschedule" : "Schedule follow-up"}
-              </button>
+              <div className="flex items-center gap-4 mt-1">
+                <button onClick={() => setShowFollowUpDialog(true)} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium py-1 flex items-center gap-1">
+                  <Calendar size={11} />{lead.nextFollowUpAt ? "Reschedule" : "Schedule follow-up"}
+                </button>
+                {lead.nextFollowUpAt && (
+                  <button onClick={completeFollowUp} disabled={saving} className="text-xs text-emerald-700 hover:text-emerald-800 font-medium py-1 flex items-center gap-1 disabled:opacity-50">
+                    <Check size={11} />Mark done
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

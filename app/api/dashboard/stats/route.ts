@@ -3,7 +3,8 @@ import { getIronSession } from "iron-session";
 import { Prisma } from "@prisma/client";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { FOLLOWUP_EXCLUDED_STATUSES, STALE_NEW_HOURS } from "@/lib/leadStages";
+import { STALE_NEW_HOURS } from "@/lib/leadStages";
+import { followUpActiveSql } from "@/lib/leadQuery";
 import { startOfMonth, endOfMonth, subHours } from "date-fns";
 import { nepalDayBounds } from "@/lib/nepalTime";
 
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
   const uid = session.userId;
-  const excluded = [...FOLLOWUP_EXCLUDED_STATUSES];
+  const active = followUpActiveSql();
   const staleBefore = subHours(now, STALE_NEW_HOURS);
 
   const roleFilter =
@@ -36,17 +37,19 @@ export async function GET(request: NextRequest) {
       : session.role === "TEACHER"
       ? Prisma.sql`(l."teacherId" = ${uid} OR l."createdById" = ${uid})`
       : Prisma.sql`true`;
+  // Follow-up counts match the Follow-ups page: reception also works class students with a teacher
+  const followScope =
+    session.role === "RECEPTIONIST"
+      ? Prisma.sql`(l."createdById" = ${uid} OR (l."leadType" <> 'STUDY_ABROAD' AND l."teacherId" IS NOT NULL))`
+      : roleFilter;
 
-  const [stats] = await prisma.$queryRaw<Stats[]>`
+  const [[stats], [follow]] = await Promise.all([
+    prisma.$queryRaw<Stats[]>`
     SELECT
       count(*)::int AS "totalLeads",
       count(*) FILTER (WHERE l."createdAt" BETWEEN ${todayStart} AND ${todayEnd})::int AS "todaysLeads",
       count(*) FILTER (WHERE l.status = 'NEW')::int AS "newLeads",
       count(*) FILTER (WHERE l.status = 'NEW' AND l."createdAt" < ${staleBefore})::int AS "staleNew",
-      count(*) FILTER (WHERE l."nextFollowUpAt" BETWEEN ${todayStart} AND ${todayEnd}
-                         AND l.status::text <> ALL(${excluded}))::int AS "followUpsDueToday",
-      count(*) FILTER (WHERE l."nextFollowUpAt" < ${todayStart}
-                         AND l.status::text <> ALL(${excluded}))::int AS "overdueFollowUps",
       -- counselling actually completed this month, from the activity log
       count(*) FILTER (WHERE EXISTS (
         SELECT 1 FROM "LeadActivity" a
@@ -66,7 +69,14 @@ export async function GET(request: NextRequest) {
       count(*) FILTER (WHERE l."leadType" = 'PTE_CLASS' AND l.status = 'IN_CLASS')::int AS "pteInClass",
       count(*) FILTER (WHERE l."leadType" = 'DATE_BOOKING' AND l.status = 'CONFIRMED')::int AS "bookingsConfirmed"
     FROM "Lead" l
-    WHERE l."isArchived" = false AND ${roleFilter}`;
+    WHERE l."isArchived" = false AND ${roleFilter}`,
+    prisma.$queryRaw<{ followUpsDueToday: number; overdueFollowUps: number }[]>`
+      SELECT
+        count(*) FILTER (WHERE l."nextFollowUpAt" BETWEEN ${todayStart} AND ${todayEnd})::int AS "followUpsDueToday",
+        count(*) FILTER (WHERE l."nextFollowUpAt" < ${todayStart})::int AS "overdueFollowUps"
+      FROM "Lead" l
+      WHERE l."isArchived" = false AND l."nextFollowUpAt" <= ${todayEnd} AND ${followScope} AND ${active}`,
+  ]);
 
-  return NextResponse.json(stats);
+  return NextResponse.json({ ...stats, ...follow });
 }

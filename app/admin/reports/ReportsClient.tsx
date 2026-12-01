@@ -150,13 +150,13 @@ export default function ReportsClient() {
           {loading ? <Skeleton className="h-72 rounded-xl" /> : sourceStats.length === 0 ? (
             <div className="h-72 flex items-center justify-center text-gray-400 text-sm">No data yet</div>
           ) : (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={sourceStats} margin={{ bottom: 40, left: 0, right: 0, top: 4 }} barGap={2} barCategoryGap="25%">
+            <ResponsiveContainer width="100%" height={340}>
+              <BarChart data={sourceStats} margin={{ bottom: 8, left: 0, right: 8, top: 4 }} barGap={2} barCategoryGap="25%">
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                <XAxis dataKey="sourceName" tick={{ fontSize: 11, fill: "#9ca3af" }} angle={-30} textAnchor="end" axisLine={false} tickLine={false} />
+                <XAxis dataKey="sourceName" tick={{ fontSize: 11, fill: "#6B7085" }} angle={-30} textAnchor="end" height={70} interval={0} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="circle" iconSize={8} />
+                <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: 12, paddingBottom: 12 }} iconType="circle" iconSize={8} />
                 <Bar dataKey="total"       name="Total"        fill={FUNNEL_COLORS.total}       radius={[4, 4, 0, 0]} />
                 <Bar dataKey="counselling" name="Counselling"  fill={FUNNEL_COLORS.counselling} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="applications" name="Applications" fill={FUNNEL_COLORS.applications} radius={[4, 4, 0, 0]} />

@@ -3,7 +3,7 @@ import { getIronSession } from "iron-session";
 import { endOfDay, addDays } from "date-fns";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { allocateInstallments } from "@/lib/fees";
+import { allocateInstallments, FINISHED_STUDENT_STATUSES } from "@/lib/fees";
 import { nepalDayRange } from "@/lib/nepalTime";
 
 type FeeRow = {
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       FROM "FeeRecord" f
       JOIN "Lead" l ON l.id = f."leadId"
       WHERE l."isArchived" = false
-        AND (l."studentStatus" IS NULL OR l."studentStatus" NOT IN ('COMPLETE', 'DROPPED'))`,
+        AND (l."studentStatus" IS NULL OR l."studentStatus"::text <> ALL(${[...FINISHED_STUDENT_STATUSES]}))`,
   ]);
 
   const dues: { id: string; leadId: string; studentName: string; phone: string; balance: number }[] = [];

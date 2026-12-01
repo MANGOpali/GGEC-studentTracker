@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Search, X, ChevronLeft, ChevronRight, Phone, Calendar, Clock, AlertTriangle, Wallet, UserX,
+  Search, X, ChevronLeft, ChevronRight, Phone, Calendar, Clock, AlertTriangle, Wallet, UserX, CalendarCheck, Check,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -80,7 +80,7 @@ function StatusPill({ value, onChange }: { value: string | null; onChange: (v: s
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors whitespace-nowrap",
+          "inline-flex items-center h-8 text-xs font-medium px-3 rounded-full border transition-colors whitespace-nowrap",
           value ? STATUS_STYLE[value] : "bg-gray-50 text-gray-400 border-dashed border-gray-300 hover:border-gray-400",
         )}
       >
@@ -101,14 +101,21 @@ function StatusPill({ value, onChange }: { value: string | null; onChange: (v: s
   );
 }
 
+// One shape for every status chip on a student row
+const CHIP = "inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors";
+
 function AttendanceBadge({ a }: { a: Student["attendance"] }) {
-  if (a.marked === 0) return <span className="text-[11px] text-gray-300">No attendance (30d)</span>;
+  if (a.marked === 0) {
+    return <span className={cn(CHIP, "bg-gray-100 text-gray-500")} title="No attendance marked in the last 30 days"><CalendarCheck size={11} />Not marked yet</span>;
+  }
   const pct = Math.round((a.attended / a.marked) * 100);
-  const cls = pct >= 80 ? "text-emerald-600" : pct >= 50 ? "text-amber-600" : "text-red-600";
+  // A percentage from one or two classes is noise: keep it neutral until there are 3+ marks
+  const tone = a.marked < 3 ? "bg-gray-100 text-gray-600"
+    : pct >= 80 ? "bg-emerald-50 text-emerald-700" : pct >= 50 ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700";
   return (
-    <span className="text-[11px] text-gray-500" title="Last 30 days">
-      <span className={cn("font-semibold", cls)}>{pct}%</span> present · {a.attended}/{a.marked}
-      {a.lastPresent && <span className="text-gray-400"> · last {formatDate(a.lastPresent)}</span>}
+    <span className={cn(CHIP, tone)} title={`Last 30 days${a.lastPresent ? `, last present ${formatDate(a.lastPresent)}` : ""}`}>
+      <CalendarCheck size={11} />
+      {a.marked < 3 ? `${a.attended} of ${a.marked} present` : `${pct}% present (${a.attended}/${a.marked})`}
     </span>
   );
 }
@@ -116,15 +123,30 @@ function AttendanceBadge({ a }: { a: Student["attendance"] }) {
 function FeeBadge({ s }: { s: Student }) {
   if (s.leadType === "DATE_BOOKING") return null;
   if (!s.fee) {
-    return <Link href={`/leads/${s.id}#fees`} className="text-[11px] text-gray-400 hover:text-indigo-600 whitespace-nowrap">No fee set</Link>;
+    return <Link href={`/leads/${s.id}#fees`} className={cn(CHIP, "border border-dashed border-gray-300 text-gray-500 hover:border-indigo-300 hover:text-indigo-600")}><Wallet size={11} />No fee set</Link>;
   }
   if (s.fee.balance <= 0) {
-    return <Link href={`/leads/${s.id}#fees`} className="text-[11px] font-medium text-emerald-600 whitespace-nowrap">Paid</Link>;
+    return <Link href={`/leads/${s.id}#fees`} className={cn(CHIP, "bg-emerald-50 text-emerald-700 hover:bg-emerald-100")}><Check size={11} />Fee paid</Link>;
   }
   return (
-    <Link href={`/leads/${s.id}#fees`} className="text-[11px] font-semibold text-red-600 hover:underline whitespace-nowrap">
-      Due {npr(s.fee.balance)}
+    <Link href={`/leads/${s.id}#fees`} className={cn(CHIP, "bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100")}>
+      <Wallet size={11} />Due {npr(s.fee.balance)}
     </Link>
+  );
+}
+
+function FollowUpBadge({ at, onClick }: { at: string; onClick: () => void }) {
+  const overdue = new Date(at) < new Date();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Reschedule or mark done"
+      className={cn(CHIP, overdue ? "bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100" : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100")}
+    >
+      {overdue ? <AlertTriangle size={11} /> : <Clock size={11} />}
+      {overdue ? "Overdue" : "Follow-up"} {formatDate(at)}
+    </button>
   );
 }
 
@@ -212,6 +234,26 @@ function Students({ role }: { role: Role }) {
     queryClient.invalidateQueries({ queryKey: ["students"] });
   }
 
+  async function completeFollowUp() {
+    if (!followUpLead) return;
+    setSavingFollowUp(true);
+    try {
+      const res = await fetch(`/api/leads/${followUpLead.id}/followup`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: followUpNote }),
+      });
+      if (res.ok) {
+        queryClient.invalidateQueries({ queryKey: ["students"] });
+        queryClient.invalidateQueries({ queryKey: ["followups"] });
+        toast({ title: "Follow-up done" });
+        setFollowUpLead(null); setFollowUpDate(""); setFollowUpNote("");
+      } else {
+        toast({ variant: "destructive", title: "Could not complete follow-up" });
+      }
+    } finally { setSavingFollowUp(false); }
+  }
+
   async function saveFollowUp() {
     if (!followUpLead || !followUpDate) return;
     setSavingFollowUp(true);
@@ -223,6 +265,7 @@ function Students({ role }: { role: Role }) {
       });
       if (res.ok) {
         queryClient.invalidateQueries({ queryKey: ["students"] });
+        queryClient.invalidateQueries({ queryKey: ["followups"] });
         toast({ title: "Follow-up scheduled" });
         setFollowUpLead(null); setFollowUpDate(""); setFollowUpNote("");
       } else {
@@ -357,7 +400,6 @@ function Students({ role }: { role: Role }) {
         ) : (
           <div className="divide-y divide-[#F0F1F6]">
             {students.map((s) => {
-              const overdue = s.nextFollowUpAt && new Date(s.nextFollowUpAt) < new Date();
               return (
                 <div key={s.id} className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
                   {/* Identity */}
@@ -373,13 +415,11 @@ function Students({ role }: { role: Role }) {
                           {LEAD_TYPE_LABELS[s.leadType] ?? s.leadType}
                         </span>
                       </div>
-                      <div className="flex items-center gap-x-3 gap-y-0.5 mt-1 flex-wrap">
+                      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                         <AttendanceBadge a={s.attendance} />
                         {!isTeacher && <FeeBadge s={s} />}
                         {s.nextFollowUpAt && (
-                          <span className={cn("text-[11px]", overdue ? "text-red-500 font-medium" : "text-gray-400")}>
-                            {overdue ? "⚠ " : ""}Follow-up {formatDate(s.nextFollowUpAt)}
-                          </span>
+                          <FollowUpBadge at={s.nextFollowUpAt} onClick={() => { setFollowUpLead(s); setFollowUpDate(""); setFollowUpNote(""); }} />
                         )}
                       </div>
                     </div>
@@ -387,7 +427,7 @@ function Students({ role }: { role: Role }) {
 
                   {/* Shift + teacher (editable; teachers see their shift read-only) */}
                   {isTeacher ? (
-                    <div className="md:w-[180px] flex-shrink-0">
+                    <div className="md:w-[358px] flex-shrink-0">
                       {s.shift ? (
                         <span className="inline-flex items-center gap-1 text-[11px] text-gray-600 bg-gray-100 px-2 py-1 rounded-lg">
                           <Clock size={11} />{s.shift.name} · {s.shift.startTime}–{s.shift.endTime}
@@ -397,26 +437,27 @@ function Students({ role }: { role: Role }) {
                       )}
                     </div>
                   ) : (
-                  <div className="flex items-center gap-2 md:w-[300px] flex-shrink-0">
-                    <div className="relative flex-1">
-                      <Clock size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  // Fixed column widths so shift / teacher / status line up on every row
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] md:grid-cols-[210px_140px] gap-2 flex-shrink-0">
+                    <div className="relative min-w-0">
+                      <Clock size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                       <select
                         value={s.shift?.id ?? ""}
                         onChange={(e) => updateField(s.id, "shiftId", e.target.value)}
-                        className={cn("w-full h-7 pl-6 pr-1 text-[11px] rounded-lg border bg-white cursor-pointer", s.shift ? "border-gray-200 text-gray-700" : "border-dashed border-orange-300 text-orange-600")}
-                        title="Shift"
+                        className={cn("w-full h-8 pl-7 pr-2 text-xs rounded-lg border bg-white cursor-pointer truncate", s.shift ? "border-gray-200 text-gray-700" : "border-dashed border-orange-300 text-orange-600")}
+                        title={s.shift ? `${s.shift.name} ${s.shift.startTime}–${s.shift.endTime}` : "Shift"}
                       >
                         <option value="">No shift</option>
                         {shifts.map((sh) => (
-                          <option key={sh.id} value={sh.id}>{sh.name}{sh.startTime ? ` ${sh.startTime}–${sh.endTime}` : ""}</option>
+                          <option key={sh.id} value={sh.id}>{sh.name}{sh.startTime ? ` · ${sh.startTime}` : ""}</option>
                         ))}
                       </select>
                     </div>
                     <select
                       value={s.teacher?.id ?? ""}
                       onChange={(e) => updateField(s.id, "teacherId", e.target.value)}
-                      className={cn("flex-1 h-7 px-1.5 text-[11px] rounded-lg border bg-white cursor-pointer", s.teacher ? "border-gray-200 text-gray-700" : "border-dashed border-orange-300 text-orange-600")}
-                      title="Teacher"
+                      className={cn("w-full min-w-0 h-8 px-2 text-xs rounded-lg border bg-white cursor-pointer truncate", s.teacher ? "border-gray-200 text-gray-700" : "border-dashed border-orange-300 text-orange-600")}
+                      title={s.teacher?.name ?? "Teacher"}
                     >
                       <option value="">No teacher</option>
                       {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -426,7 +467,9 @@ function Students({ role }: { role: Role }) {
 
                   {/* Status + actions */}
                   <div className="flex items-center gap-1 flex-shrink-0 justify-end">
-                    <StatusPill value={s.studentStatus} onChange={(v) => updateField(s.id, "studentStatus", v)} />
+                    <div className="w-[92px] flex">
+                      <StatusPill value={s.studentStatus} onChange={(v) => updateField(s.id, "studentStatus", v)} />
+                    </div>
                     <a href={`tel:${s.phone}`} title={`Call ${s.phone}`} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50"><Phone size={14} /></a>
                     <a href={whatsapp(s.phone)} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="px-1.5 py-1 rounded-lg text-emerald-600 hover:bg-emerald-50 text-[10px] font-bold">WA</a>
                     <button
@@ -462,10 +505,21 @@ function Students({ role }: { role: Role }) {
       {/* Follow-up dialog */}
       <Dialog open={!!followUpLead} onOpenChange={(o) => { if (!o) setFollowUpLead(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Schedule Follow-up — {followUpLead?.studentName}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{followUpLead?.nextFollowUpAt ? "Follow-up" : "Schedule follow-up"} — {followUpLead?.studentName}</DialogTitle></DialogHeader>
           <div className="space-y-3">
+            {followUpLead?.nextFollowUpAt && (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2.5">
+                <p className="text-sm text-gray-600">
+                  Due <span className="font-semibold text-gray-900">{formatDate(followUpLead.nextFollowUpAt)}</span>
+                  <span className="block text-xs text-gray-400">Pick a new date to move it, or mark it done</span>
+                </p>
+                <Button size="sm" onClick={completeFollowUp} disabled={savingFollowUp} className="bg-emerald-600 hover:bg-emerald-700 gap-1 flex-shrink-0">
+                  <Check size={13} />Mark done
+                </Button>
+              </div>
+            )}
             <div className="space-y-1.5">
-              <Label>Follow-up Date</Label>
+              <Label>{followUpLead?.nextFollowUpAt ? "New date" : "Follow-up date"}</Label>
               <input type="datetime-local" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
@@ -476,7 +530,7 @@ function Students({ role }: { role: Role }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFollowUpLead(null)}>Cancel</Button>
-            <Button onClick={saveFollowUp} disabled={savingFollowUp || !followUpDate}>Save</Button>
+            <Button onClick={saveFollowUp} disabled={savingFollowUp || !followUpDate}>{followUpLead?.nextFollowUpAt ? "Reschedule" : "Save"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -9,18 +9,45 @@ import {
 
 export const UNASSIGNED_WHERE: Prisma.LeadWhereInput = { assignedCounsellorId: null, leadType: "STUDY_ABROAD" };
 
+const CLASS_LEAD_TYPES = ["IELTS_CLASS", "PTE_CLASS", "DATE_BOOKING"] as const;
+
+/**
+ * Leads whose follow-up date still counts. Study-abroad leads drop out once won or lost.
+ * Class students are usually Enrolled / In class, and staff schedule follow-ups for them on
+ * purpose (fees, renewals, next course), so for them only lost leads and dropped students drop out.
+ */
+export function followUpActiveWhere(): Prisma.LeadWhereInput {
+  return {
+    OR: [
+      { status: { notIn: [...FOLLOWUP_EXCLUDED_STATUSES] } as Prisma.EnumLeadStatusFilter },
+      {
+        leadType: { in: [...CLASS_LEAD_TYPES] },
+        status: { notIn: [...LOST_STATUSES] } as Prisma.EnumLeadStatusFilter,
+        OR: [{ studentStatus: null }, { studentStatus: { not: "DROPPED" } }],
+      },
+    ],
+  };
+}
+
+/** Raw-SQL twin of followUpActiveWhere() for the dashboard counts (lead table aliased as `l`). */
+export function followUpActiveSql(): Prisma.Sql {
+  return Prisma.sql`(l.status::text <> ALL(${[...FOLLOWUP_EXCLUDED_STATUSES]})
+    OR (l."leadType"::text = ANY(${[...CLASS_LEAD_TYPES]})
+        AND l.status::text <> ALL(${[...LOST_STATUSES]})
+        AND l."studentStatus" IS DISTINCT FROM 'DROPPED'))`;
+}
+
 export function stageWhere(stage: LeadStage, now = new Date()): Prisma.LeadWhereInput {
   const { todayStart, todayEnd } = nepalDayBounds(now); // office day in Nepal time
-  const notExcluded = { notIn: [...FOLLOWUP_EXCLUDED_STATUSES] } as Prisma.EnumLeadStatusFilter;
   switch (stage) {
     case "new":
       return { status: "NEW" };
     case "stale":
       return { status: "NEW", createdAt: { lt: subHours(now, STALE_NEW_HOURS) } };
     case "due_today":
-      return { nextFollowUpAt: { gte: todayStart, lte: todayEnd }, status: notExcluded };
+      return { nextFollowUpAt: { gte: todayStart, lte: todayEnd }, ...followUpActiveWhere() };
     case "overdue":
-      return { nextFollowUpAt: { lt: todayStart }, status: notExcluded };
+      return { nextFollowUpAt: { lt: todayStart }, ...followUpActiveWhere() };
     case "in_process":
       return { status: { notIn: ["NEW", ...WON_STATUSES, ...LOST_STATUSES] } as Prisma.EnumLeadStatusFilter };
     case "won":
@@ -47,10 +74,16 @@ export function buildLeadListWhere(
   const isAdmin = session.role === "ADMIN";
 
   const classLeads = get("classLeads");
-  // For classLeads view, reception sees all class leads (not just ones they created)
+  const stageParam = get("stage");
+  const followUpView = stageParam === "overdue" || stageParam === "due_today" || get("followUp") === "upcoming";
+  // For classLeads view, reception sees all class leads (not just ones they created).
+  // Reception also runs follow-ups for class students: their follow-up lists match the Students
+  // page (class students with a teacher, plus leads they created), which is also what they can edit.
   and.push(
     (classLeads && session.role === "RECEPTIONIST"
       ? { isArchived: false }
+      : followUpView && session.role === "RECEPTIONIST"
+      ? { isArchived: false, OR: [{ createdById: session.userId }, { leadType: { in: [...CLASS_LEAD_TYPES] }, teacherId: { not: null } }] }
       : buildLeadWhereClause(session)) as Prisma.LeadWhereInput,
   );
 
@@ -101,10 +134,7 @@ export function buildLeadListWhere(
   if (get("hasFollowup") === "1") and.push({ nextFollowUpAt: { not: null } });
   // Follow-ups scheduled after today (the Follow-ups page's "Upcoming" tab)
   if (get("followUp") === "upcoming") {
-    and.push({
-      nextFollowUpAt: { gt: nepalDayBounds().todayEnd },
-      status: { notIn: [...FOLLOWUP_EXCLUDED_STATUSES] } as Prisma.EnumLeadStatusFilter,
-    });
+    and.push({ nextFollowUpAt: { gt: nepalDayBounds().todayEnd }, ...followUpActiveWhere() });
   }
 
   // "Unassigned" = study-abroad leads without a counsellor (class leads are handled by teachers)

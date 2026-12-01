@@ -1,5 +1,16 @@
 // Fee instalment helpers — pure functions, safe for client and server.
 
+/**
+ * Which students the fee screens count (Fees page, dashboard fee card, Reports):
+ * every non-archived student with a fee record. "Outstanding" everywhere is what CURRENT
+ * students owe: Complete / Dropped students are finished, so their unpaid balance is shown
+ * separately (Reports only) instead of inside the front desk's to-collect figure.
+ */
+export const FINISHED_STUDENT_STATUSES = ["COMPLETE", "DROPPED"] as const;
+export function isFinishedStudent(studentStatus: string | null | undefined): boolean {
+  return studentStatus === "COMPLETE" || studentStatus === "DROPPED";
+}
+
 export type InstallmentState = "PAID" | "PARTIAL" | "DUE" | "OVERDUE" | "UPCOMING";
 
 export interface InstallmentLike { id: string; amount: number; dueDate: string | Date }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
+import { followUpActiveWhere } from "@/lib/leadQuery";
 import { holdInactiveStudents } from "@/services/studentStatusService";
 import { nepalDayBounds } from "@/lib/nepalTime";
 
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     where: {
       isArchived: false,
       nextFollowUpAt: { lte: todayEnd },
-      status: { notIn: [...FOLLOWUP_EXCLUDED_STATUSES] },
+      ...followUpActiveWhere(),
     },
     select: {
       id: true,

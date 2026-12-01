@@ -13,7 +13,7 @@ interface FeeRecord {
   id: string;
   leadId: string;
   studentName: string;
-  classType: string | null;
+  leadType: string;
   studentStatus: string | null;
   totalFee: number;
   discount: number;
@@ -29,6 +29,9 @@ interface Summary {
   studentsWithFee: number;
   totalRevenue: number;
   totalOutstanding: number;
+  studentsWithDues: number;
+  finishedOutstanding: number;
+  finishedWithDues: number;
   hasRange: boolean;
 }
 
@@ -59,6 +62,8 @@ const PAYMENT_STATUS_BADGE: Record<string, string> = {
 const CLASS_TYPE_LABELS: Record<string, string> = {
   IELTS_CLASS: "IELTS",
   PTE_CLASS: "PTE",
+  DATE_BOOKING: "Date booking",
+  STUDY_ABROAD: "Study abroad",
 };
 
 const STUDENT_STATUS_LABELS: Record<string, string> = {
@@ -128,7 +133,7 @@ export default function FeesReportSection() {
   }, []);
 
   const params = new URLSearchParams();
-  if (classType !== "ALL") params.set("classType", classType);
+  if (classType !== "ALL") params.set("leadType", classType);
   if (studentStatus !== "ALL") params.set("studentStatus", studentStatus);
   if (paymentStatus !== "ALL") params.set("paymentStatus", paymentStatus);
   if (from) params.set("from", from);
@@ -140,7 +145,7 @@ export default function FeesReportSection() {
     staleTime: 60_000,
   });
 
-  const summary: Summary = data?.summary ?? { totalStudents: 0, studentsWithFee: 0, totalRevenue: 0, totalOutstanding: 0, hasRange: false };
+  const summary: Summary = data?.summary ?? { totalStudents: 0, studentsWithFee: 0, totalRevenue: 0, totalOutstanding: 0, studentsWithDues: 0, finishedOutstanding: 0, finishedWithDues: 0, hasRange: false };
   const records: FeeRecord[] = data?.records ?? [];
   const monthly: MonthlyRow[] = data?.monthly ?? [];
 
@@ -159,7 +164,16 @@ export default function FeesReportSection() {
           <SummaryCard icon={Users}        label="Total Students"   value={String(summary.totalStudents)}   color="bg-indigo-100 text-indigo-600" />
           <SummaryCard icon={DollarSign}   label="Students with Fee" value={String(summary.studentsWithFee)} color="bg-indigo-100 text-indigo-600" />
           <SummaryCard icon={TrendingDown} label={revenueLabel}     value={fmt(summary.totalRevenue)}      sub={revenueSub} color="bg-green-100 text-green-600" />
-          <SummaryCard icon={AlertCircle}  label="Outstanding"      value={fmt(summary.totalOutstanding)}  sub="total balance due" color="bg-red-100 text-red-600" />
+          <SummaryCard
+            icon={AlertCircle}
+            label="Outstanding"
+            value={fmt(summary.totalOutstanding)}
+            sub={`${summary.studentsWithDues} current student${summary.studentsWithDues === 1 ? "" : "s"} (same as Fees page)${
+              summary.finishedWithDues > 0
+                ? ` · + ${fmt(summary.finishedOutstanding)} owed by ${summary.finishedWithDues} completed/dropped`
+                : ""}`}
+            color="bg-red-100 text-red-600"
+          />
         </div>
       )}
 
@@ -325,7 +339,7 @@ export default function FeesReportSection() {
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{r.leadId}</td>
-                    <td className="px-4 py-3 text-gray-600">{r.classType ? (CLASS_TYPE_LABELS[r.classType] ?? r.classType) : "—"}</td>
+                    <td className="px-4 py-3 text-gray-600">{CLASS_TYPE_LABELS[r.leadType] ?? r.leadType}</td>
                     <td className="px-4 py-3 text-gray-600">{r.studentStatus ? (STUDENT_STATUS_LABELS[r.studentStatus] ?? r.studentStatus) : "—"}</td>
                     <td className="px-4 py-3 text-right text-gray-700">{r.totalFee > 0 ? fmt(r.totalFee) : "—"}</td>
                     <td className="px-4 py-3 text-right text-gray-500">{r.discount > 0 ? fmt(r.discount) : "—"}</td>

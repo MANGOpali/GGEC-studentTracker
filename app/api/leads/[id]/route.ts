@@ -148,6 +148,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (leadType) updateData.leadType = leadType;
     if (newStatus) updateData.status = newStatus;
     if (nextFollowUpAt) updateData.nextFollowUpAt = new Date(nextFollowUpAt);
+    if (nextFollowUpAt === "") updateData.nextFollowUpAt = null; // "" = clear the follow-up
     if (followUpNotes !== undefined) updateData.followUpNotes = followUpNotes;
     if (lastContactedAt) updateData.lastContactedAt = new Date(lastContactedAt);
     if (bookingDate) updateData.bookingDate = new Date(bookingDate);

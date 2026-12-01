@@ -3,7 +3,8 @@ import { getIronSession } from "iron-session";
 import { Prisma } from "@prisma/client";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { WON_STATUSES, LOST_STATUSES, FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
+import { WON_STATUSES, LOST_STATUSES } from "@/lib/leadStages";
+import { followUpActiveSql } from "@/lib/leadQuery";
 import { nepalDayBounds, nepalDayRange, nepalToday } from "@/lib/nepalTime";
 
 type Results = {
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   const { todayEnd } = nepalDayBounds();
   const monthStart = nepalDayRange(`${nepalToday().slice(0, 7)}-01`).start;
   const cohortSince = new Date(Date.now() - 90 * 86_400_000);
-  const won = [...WON_STATUSES], lost = [...LOST_STATUSES], excluded = [...FOLLOWUP_EXCLUDED_STATUSES];
+  const won = [...WON_STATUSES], lost = [...LOST_STATUSES], active = followUpActiveSql();
   const staleApplied = new Date(Date.now() - 21 * 86_400_000);
 
   const [[results], calls, apps] = await Promise.all([
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
              l."nextFollowUpAt", l."lastContactedAt", c.name AS country
       FROM "Lead" l
       LEFT JOIN "Country" c ON c.id = l."countryId"
-      WHERE ${mine} AND l."nextFollowUpAt" <= ${todayEnd} AND l.status::text <> ALL(${excluded})
+      WHERE ${mine} AND l."nextFollowUpAt" <= ${todayEnd} AND ${active}
       ORDER BY l."nextFollowUpAt" ASC
       LIMIT 15`,
     prisma.$queryRaw<AppRow[]>`

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { isFinishedStudent } from "@/lib/fees";
 
 async function getSession(req: NextRequest) {
   const res = NextResponse.next();
@@ -30,26 +31,30 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const classTypeParam = searchParams.get("classType");
+  const leadTypeParam = searchParams.get("leadType");
   const studentStatusParam = searchParams.get("studentStatus");
   const paymentStatusParam = searchParams.get("paymentStatus");
   const fromDate = parseDate(searchParams.get("from"), false);
   const toDate = parseDate(searchParams.get("to"), true);
   const hasRange = Boolean(fromDate || toDate);
 
+  // Same students as the Fees page (everyone with a fee record), plus class students who
+  // have no fee set yet so admin can spot them. Archived leads are left out everywhere.
   const leads = await prisma.lead.findMany({
     where: {
-      leadType: { in: ["IELTS_CLASS", "PTE_CLASS"] },
-      teacherId: { not: null },
       isArchived: false,
-      ...(classTypeParam ? { classType: classTypeParam as never } : {}),
+      OR: [
+        { feeRecord: { isNot: null } },
+        { leadType: { in: ["IELTS_CLASS", "PTE_CLASS"] }, teacherId: { not: null } },
+      ],
+      ...(leadTypeParam ? { leadType: leadTypeParam as never } : {}),
       ...(studentStatusParam ? { studentStatus: studentStatusParam as never } : {}),
     },
     select: {
       id: true,
       leadId: true,
       studentName: true,
-      classType: true,
+      leadType: true,
       studentStatus: true,
       feeRecord: {
         select: {
@@ -63,7 +68,11 @@ export async function GET(request: NextRequest) {
   });
 
   let totalRevenueInRange = 0;
+  // Outstanding = current students (matches the Fees page); finished students' dues kept apart
   let totalOutstanding = 0;
+  let studentsWithDues = 0;
+  let finishedOutstanding = 0;
+  let finishedWithDues = 0;
   let studentsWithFee = 0;
   const monthlyMap = new Map<string, {
     revenue: number;
@@ -86,7 +95,7 @@ export async function GET(request: NextRequest) {
         id: lead.id,
         leadId: lead.leadId,
         studentName: lead.studentName,
-        classType: lead.classType,
+        leadType: lead.leadType,
         studentStatus: lead.studentStatus,
         totalFee: 0,
         discount: 0,
@@ -100,7 +109,7 @@ export async function GET(request: NextRequest) {
     studentsWithFee++;
     const paidTotal = fr.payments.reduce((sum, p) => sum + p.amount, 0);
     const netFee = fr.totalFee - fr.discount;
-    const balance = Math.max(0, netFee - paidTotal);
+    const balance = Math.max(0, Math.round((netFee - paidTotal) * 100) / 100);
 
     let paymentStatus: "PAID" | "PARTIAL" | "UNPAID";
     if (balance === 0 && netFee > 0) paymentStatus = "PAID";
@@ -130,13 +139,16 @@ export async function GET(request: NextRequest) {
     }
 
     totalRevenueInRange += paidInRange;
-    totalOutstanding += balance;
+    if (balance > 0) {
+      if (isFinishedStudent(lead.studentStatus)) { finishedOutstanding += balance; finishedWithDues++; }
+      else { totalOutstanding += balance; studentsWithDues++; }
+    }
 
     return {
       id: lead.id,
       leadId: lead.leadId,
       studentName: lead.studentName,
-      classType: lead.classType,
+      leadType: lead.leadType,
       studentStatus: lead.studentStatus,
       totalFee: fr.totalFee,
       discount: fr.discount,
@@ -169,6 +181,9 @@ export async function GET(request: NextRequest) {
       studentsWithFee,
       totalRevenue: totalRevenueInRange,
       totalOutstanding,
+      studentsWithDues,
+      finishedOutstanding,
+      finishedWithDues,
       hasRange,
     },
     records: filtered,

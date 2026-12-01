@@ -4,7 +4,8 @@ import { startOfMonth } from "date-fns";
 import { nepalDayBounds } from "@/lib/nepalTime";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { PIPELINE_STEPS, WON_STATUSES, LOST_STATUSES, FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
+import { PIPELINE_STEPS, WON_STATUSES, LOST_STATUSES } from "@/lib/leadStages";
+import { followUpActiveSql } from "@/lib/leadQuery";
 
 type MonthRow = { m: string; created: number; won: number };
 type WorkloadRow = { counsellorId: string | null; active: number; unassignedStudyAbroad: number; overdue: number; dueToday: number; wonThisMonth: number };
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const monthStart = startOfMonth(now);
   const closed = [...WON_STATUSES, ...LOST_STATUSES];
   const won = [...WON_STATUSES];
-  const excluded = [...FOLLOWUP_EXCLUDED_STATUSES];
+  const active = followUpActiveSql();
 
   // Six Nepal-time months, oldest first (current month included)
   const npNow = new Date(now.getTime() + (5 * 60 + 45) * 60_000);
@@ -45,9 +46,9 @@ export async function GET(request: NextRequest) {
         count(*) FILTER (WHERE l.status::text <> ALL(${closed}))::int AS active,
         -- unassigned only matters for study abroad; class leads go to teachers
         count(*) FILTER (WHERE l.status::text <> ALL(${closed}) AND l."leadType" = 'STUDY_ABROAD')::int AS "unassignedStudyAbroad",
-        count(*) FILTER (WHERE l."nextFollowUpAt" < ${todayStart} AND l.status::text <> ALL(${excluded}))::int AS overdue,
+        count(*) FILTER (WHERE l."nextFollowUpAt" < ${todayStart} AND ${active})::int AS overdue,
         count(*) FILTER (WHERE l."nextFollowUpAt" BETWEEN ${todayStart} AND ${todayEnd}
-                           AND l.status::text <> ALL(${excluded}))::int AS "dueToday",
+                           AND ${active})::int AS "dueToday",
         -- won this month = currently in a won status and last updated this month
         count(*) FILTER (WHERE l.status::text = ANY(${won}) AND l."updatedAt" >= ${monthStart})::int AS "wonThisMonth"
       FROM "Lead" l

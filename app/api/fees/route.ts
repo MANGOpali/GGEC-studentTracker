@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
 import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { allocateInstallments } from "@/lib/fees";
+import { allocateInstallments, FINISHED_STUDENT_STATUSES } from "@/lib/fees";
 import { nepalDayRange } from "@/lib/nepalTime";
 
 type PaymentRow = {
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         SELECT SUM(amount) AS paid, max("paidAt") AS "lastPaidAt" FROM "Payment" WHERE "feeRecordId" = f.id
       ) p ON true
       WHERE l."isArchived" = false
-        AND (l."studentStatus" IS NULL OR l."studentStatus"::text NOT IN ('COMPLETE', 'DROPPED'))`,
+        AND (l."studentStatus" IS NULL OR l."studentStatus"::text <> ALL(${[...FINISHED_STUDENT_STATUSES]}))`,
   ]);
 
   // Day summary by payment method

@@ -127,7 +127,7 @@ export default function FeesClient() {
             </div>
             <button
               onClick={() => { setTab("overdue"); setPage(1); }}
-              className="text-left bg-white rounded-2xl border border-red-200 p-4 hover:bg-red-50/40 transition-colors"
+              className="text-left bg-white rounded-[22px] ring-1 ring-rose-200 p-4 hover:bg-rose-50/40 transition-colors"
             >
               <p className="text-xs font-medium text-red-600 flex items-center gap-1.5"><AlertTriangle size={13} />Overdue instalments</p>
               <p className="text-2xl font-bold text-red-600 mt-1 tabular-nums">{npr(totals?.overdueAmount ?? 0)}</p>

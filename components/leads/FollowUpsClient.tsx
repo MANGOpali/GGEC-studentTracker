@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, differenceInCalendarDays } from "date-fns";
-import { Calendar, Search, CalendarClock, Phone, MessageCircle, X } from "lucide-react";
+import { Calendar, Search, CalendarClock, Phone, MessageCircle, X, Check } from "lucide-react";
 import StatusBadge from "@/components/leads/StatusBadge";
 import LogCallDialog, { type CallTarget } from "@/components/leads/LogCallDialog";
 import FollowUpPicker from "@/components/leads/FollowUpPicker";
@@ -70,6 +70,7 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
   const [search, setSearch] = useState(urlSearch);
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
   const [rescheduleLead, setRescheduleLead] = useState<Lead | null>(null);
+  const [doneLead, setDoneLead] = useState<Lead | null>(null);
   const [note, setNote] = useState("");
   const [nextDate, setNextDate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -123,24 +124,50 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
     fetch(`/api/leads/${l.id}/message`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template: "missed_call" }) }).catch(() => {});
   }
 
+  function refreshLists() {
+    qc.invalidateQueries({ queryKey: ["followups"] });
+    qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    qc.invalidateQueries({ queryKey: ["counsellor-dashboard"] });
+    qc.invalidateQueries({ queryKey: ["students"] });
+    qc.invalidateQueries({ queryKey: ["leads"] });
+  }
+
+  async function saveDone() {
+    if (!doneLead) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/leads/${doneLead.id}/followup`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note: note.trim() }),
+      });
+      if (res.ok) {
+        refreshLists();
+        setDoneLead(null);
+        toast({ title: "Follow-up done", description: `${doneLead.studentName} removed from the list` });
+      } else {
+        const j = await res.json().catch(() => ({}));
+        toast({ variant: "destructive", title: "Error", description: j.error || "Failed to save" });
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveReschedule() {
-    if (!rescheduleLead) return;
+    if (!rescheduleLead || !nextDate) return;
     setSaving(true);
     try {
       const body: Record<string, string> = {
         lastContactedAt: new Date().toISOString(),
-        nextFollowUpAt: nextDate ? new Date(nextDate).toISOString() : "",
+        nextFollowUpAt: new Date(nextDate).toISOString(),
       };
       if (note.trim()) body.followUpNotes = note.trim();
       const res = await fetch(`/api/leads/${rescheduleLead.id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (res.ok) {
-        qc.invalidateQueries({ queryKey: ["followups"] });
-        qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
-        qc.invalidateQueries({ queryKey: ["counsellor-dashboard"] });
+        refreshLists();
         setRescheduleLead(null);
-        toast({ title: nextDate ? "Follow-up rescheduled" : "Follow-up cleared" });
+        toast({ title: "Follow-up rescheduled" });
       } else {
         const j = await res.json().catch(() => ({}));
         toast({ variant: "destructive", title: "Error", description: j.error || "Failed to save" });
@@ -214,6 +241,7 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
               onLog={() => setCallTarget(lead)}
               onWhatsApp={() => missedCall(lead)}
               onReschedule={() => { setRescheduleLead(lead); setNote(""); setNextDate(""); }}
+              onDone={() => { setDoneLead(lead); setNote(""); }}
             />
           ))}
           {q.hasNextPage && (
@@ -242,14 +270,37 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
                 <Textarea rows={3} placeholder="Why it's moving, what to discuss next…" value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Next follow-up <span className="text-gray-400 font-normal">(leave blank to clear)</span></Label>
-                <FollowUpPicker value={nextDate} onChange={setNextDate} />
+                <Label>Next follow-up</Label>
+                <FollowUpPicker value={nextDate} onChange={setNextDate} required />
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setRescheduleLead(null)}>Cancel</Button>
-            <Button onClick={saveReschedule} disabled={saving}>{saving ? "Saving…" : nextDate ? "Reschedule" : "Clear follow-up"}</Button>
+            <Button onClick={saveReschedule} disabled={saving || !nextDate}>{saving ? "Saving…" : "Reschedule"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!doneLead} onOpenChange={(open) => { if (!open) setDoneLead(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Mark follow-up done</DialogTitle></DialogHeader>
+          {doneLead && (
+            <div className="space-y-4 pt-1">
+              <p className="text-sm text-gray-500">
+                <span className="font-medium text-gray-800">{doneLead.studentName}</span>{" · "}
+                <span className="font-mono text-xs">{doneLead.leadId}</span>
+                <br />The follow-up is removed from the list. No new date is set.
+              </p>
+              <div className="space-y-1.5">
+                <Label>Outcome <span className="text-gray-400 font-normal">(optional)</span></Label>
+                <Textarea rows={3} placeholder="What was agreed, what happened…" value={note} onChange={(e) => setNote(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDoneLead(null)}>Cancel</Button>
+            <Button onClick={saveDone} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700">{saving ? "Saving…" : "Mark done"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -269,9 +320,9 @@ function useTabQuery(tab: TabKey, base: URLSearchParams, counsellorId: string, s
   });
 }
 
-function FollowUpRow({ lead, urgent, showCounsellor, onLog, onWhatsApp, onReschedule }: {
+function FollowUpRow({ lead, urgent, showCounsellor, onLog, onWhatsApp, onReschedule, onDone }: {
   lead: Lead; urgent: boolean; showCounsellor: boolean;
-  onLog: () => void; onWhatsApp: () => void; onReschedule: () => void;
+  onLog: () => void; onWhatsApp: () => void; onReschedule: () => void; onDone: () => void;
 }) {
   const days = lead.nextFollowUpAt ? differenceInCalendarDays(new Date(), new Date(lead.nextFollowUpAt)) : 0;
   return (
@@ -303,7 +354,7 @@ function FollowUpRow({ lead, urgent, showCounsellor, onLog, onWhatsApp, onResche
         </div>
       </Link>
       {/* One Call button: calling opens the log, so there is no separate "Log call" */}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
         <a href={`tel:${lead.phone}`} onClick={() => setTimeout(onLog, 400)}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-[13px] font-semibold hover:bg-emerald-200">
           <Phone size={14} />Call
@@ -312,9 +363,13 @@ function FollowUpRow({ lead, urgent, showCounsellor, onLog, onWhatsApp, onResche
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#F4F5FB] text-[#14162B] text-[13px] font-semibold hover:bg-[#ECEEF5]">
           <MessageCircle size={14} />WhatsApp
         </button>
-        <button onClick={onReschedule} title="Reschedule or clear"
+        <button onClick={onReschedule} title="Move to another date"
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#F4F5FB] text-[#14162B] text-[13px] font-semibold hover:bg-[#ECEEF5]">
           <CalendarClock size={14} />Move
+        </button>
+        <button onClick={onDone} title="Done: remove from follow-ups"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#4F46E5] text-white text-[13px] font-semibold hover:bg-[#4338CA]">
+          <Check size={14} />Done
         </button>
       </div>
     </div>
