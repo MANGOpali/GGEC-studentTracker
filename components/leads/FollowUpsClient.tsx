@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { differenceInCalendarDays } from "date-fns";
-import { AlertCircle, Calendar, Search, CalendarClock, Phone, PhoneCall, MessageCircle, X } from "lucide-react";
+import { format, differenceInCalendarDays } from "date-fns";
+import { Calendar, Search, CalendarClock, Phone, MessageCircle, X } from "lucide-react";
 import StatusBadge from "@/components/leads/StatusBadge";
 import LogCallDialog, { type CallTarget } from "@/components/leads/LogCallDialog";
 import FollowUpPicker from "@/components/leads/FollowUpPicker";
@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn, formatDateTime, LEAD_TYPE_LABELS } from "@/lib/utils";
 import CountryFlag from "@/components/ui/CountryFlag";
+import { Avatar } from "@/components/dashboard/Panel";
 import { useToast } from "@/components/ui/use-toast";
 import { MESSAGE_TEMPLATES, whatsappLink } from "@/lib/messageTemplates";
 
@@ -38,7 +39,7 @@ type Page = { data: Lead[]; total: number; page: number; totalPages: number };
 const TABS = [
   { key: "overdue",  label: "Overdue",  param: "stage=overdue",      badge: "bg-red-500" },
   { key: "today",    label: "Today",    param: "stage=due_today",    badge: "bg-amber-500" },
-  { key: "upcoming", label: "Upcoming", param: "followUp=upcoming",  badge: "bg-blue-500" },
+  { key: "upcoming", label: "Upcoming", param: "followUp=upcoming",  badge: "bg-indigo-500" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 const PAGE_SIZE = 50;
@@ -153,7 +154,7 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Follow-ups</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Follow-ups</h1>
           <p className="text-sm text-gray-500 mt-0.5">Work through overdue first, then today&apos;s calls</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -175,14 +176,14 @@ function FollowUps({ showCounsellorFilter = false }: Props) {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-200">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[#E9EBF4] overflow-x-auto no-scrollbar w-fit max-w-full">
         {TABS.map((t) => (
           <button
             key={t.key}
             onClick={() => setParams({ tab: t.key })}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-              tab === t.key ? "border-blue-600 text-blue-700" : "border-transparent text-gray-500 hover:text-gray-800",
+              "flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors",
+              tab === t.key ? "bg-white text-[#3730A3] shadow-[0_1px_3px_rgba(20,22,43,0.08)]" : "text-[#6B7085] hover:text-[#14162B]",
             )}
           >
             {t.label}
@@ -275,36 +276,46 @@ function FollowUpRow({ lead, urgent, showCounsellor, onLog, onWhatsApp, onResche
   const days = lead.nextFollowUpAt ? differenceInCalendarDays(new Date(), new Date(lead.nextFollowUpAt)) : 0;
   return (
     <div className={cn(
-      "flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3 rounded-xl border transition-colors",
-      urgent ? "border-red-200 bg-red-50/60" : "border-gray-200 bg-white",
+      "flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-5 py-4 rounded-[20px] border transition-colors",
+      urgent ? "border-rose-100 bg-rose-50/60" : "border-transparent bg-white",
     )}>
-      <Link href={`/leads/${lead.id}`} className="flex items-center gap-3 min-w-0 flex-1 hover:opacity-80">
-        {urgent ? <AlertCircle size={16} className="text-red-500 flex-shrink-0" /> : <Calendar size={16} className="text-blue-400 flex-shrink-0" />}
+      <div className={cn("hidden sm:block w-16 flex-shrink-0 text-center", urgent ? "text-rose-700" : "text-[#14162B]")}>
+        <p className="text-lg font-extrabold leading-tight tracking-tight">
+          {urgent && days > 0 ? days : lead.nextFollowUpAt ? format(new Date(lead.nextFollowUpAt), "HH:mm") : ""}
+        </p>
+        <p className="text-[11px] text-[#6B7085]">
+          {urgent && days > 0 ? `day${days === 1 ? "" : "s"} late` : lead.nextFollowUpAt ? format(new Date(lead.nextFollowUpAt), "d MMM") : ""}
+        </p>
+      </div>
+      <Link href={`/leads/${lead.id}`} className="flex items-center gap-3 min-w-0 flex-1 group">
+        <Avatar name={lead.studentName} className={urgent ? "bg-rose-100 text-rose-800" : undefined} />
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-medium text-gray-900 text-sm">{lead.studentName}</p>
+            <p className="font-semibold text-[#14162B] text-[15px] group-hover:text-[#4F46E5]">{lead.studentName}</p>
             {lead.country && <CountryFlag country={lead.country.name} />}
-            <span className="font-mono text-[10px] text-gray-400">{lead.leadId}</span>
             <StatusBadge status={lead.status} />
           </div>
-          <p className="text-xs text-gray-500 mt-0.5 truncate">
+          <p className="text-xs text-[#6B7085] mt-0.5 truncate">
             {lead.phone}
-            {showCounsellor && lead.assignedCounsellor && <> · <span className="text-blue-600">{lead.assignedCounsellor.name}</span></>}
-            {" · "}{lead.lastContactedAt ? `last contact ${formatDateTime(lead.lastContactedAt)}` : "never contacted"}
+            {showCounsellor && lead.assignedCounsellor && <>, <span className="text-[#4F46E5]">{lead.assignedCounsellor.name}</span></>}
+            {". "}{lead.lastContactedAt ? `Last contact ${formatDateTime(lead.lastContactedAt)}` : "Never contacted"}
           </p>
         </div>
       </Link>
-      <div className="flex items-center gap-1.5 flex-shrink-0 sm:ml-3">
-        <span className={cn("text-xs font-medium mr-1 whitespace-nowrap", urgent ? "text-red-600" : "text-gray-500")}>
-          {urgent && days > 0 ? `${days}d overdue` : formatDateTime(lead.nextFollowUpAt)}
-        </span>
-        <a href={`tel:${lead.phone}`} title={`Call ${lead.phone}`} className="p-1.5 rounded-lg text-green-600 hover:bg-green-100"><Phone size={14} /></a>
-        <button onClick={onWhatsApp} title="WhatsApp: tried calling you" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-100"><MessageCircle size={14} /></button>
-        <button onClick={onReschedule} title="Reschedule or clear" className="p-1.5 rounded-lg text-purple-500 hover:bg-purple-100"><CalendarClock size={14} /></button>
-        <Button size="sm" variant="outline" onClick={onLog}
-          className="h-8 px-3 text-xs text-green-700 border-green-200 bg-green-50 hover:bg-green-100 hover:border-green-300">
-          <PhoneCall size={13} className="mr-1" />Log call
-        </Button>
+      {/* One Call button: calling opens the log, so there is no separate "Log call" */}
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <a href={`tel:${lead.phone}`} onClick={() => setTimeout(onLog, 400)}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-[13px] font-semibold hover:bg-emerald-200">
+          <Phone size={14} />Call
+        </a>
+        <button onClick={onWhatsApp} title="WhatsApp: tried calling you"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#F4F5FB] text-[#14162B] text-[13px] font-semibold hover:bg-[#ECEEF5]">
+          <MessageCircle size={14} />WhatsApp
+        </button>
+        <button onClick={onReschedule} title="Reschedule or clear"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#F4F5FB] text-[#14162B] text-[13px] font-semibold hover:bg-[#ECEEF5]">
+          <CalendarClock size={14} />Move
+        </button>
       </div>
     </div>
   );

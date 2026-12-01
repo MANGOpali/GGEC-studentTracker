@@ -50,8 +50,8 @@ function formatBytes(bytes: number) {
 function FileIcon({ name }: { name: string }) {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   if (["pdf"].includes(ext)) return <FileText size={14} className="text-red-500" />;
-  if (["jpg", "jpeg", "png", "gif", "webp"].includes(ext)) return <FileText size={14} className="text-blue-500" />;
-  if (["doc", "docx"].includes(ext)) return <FileText size={14} className="text-blue-700" />;
+  if (["jpg", "jpeg", "png", "gif", "webp"].includes(ext)) return <FileText size={14} className="text-indigo-500" />;
+  if (["doc", "docx"].includes(ext)) return <FileText size={14} className="text-indigo-700" />;
   return <File size={14} className="text-gray-400" />;
 }
 
@@ -156,17 +156,17 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
   }, {});
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Documents</span>
+          <span className="text-xs font-semibold text-gray-400">Documents</span>
           {documents.length > 0 && (
             <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{documents.length}</span>
           )}
         </div>
         <button
           onClick={openDialog}
-          className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+          className="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1"
         >
           <Upload size={11} />Upload
         </button>
@@ -181,7 +181,7 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
           <div className="text-center py-8 text-gray-400">
             <Paperclip size={28} className="mx-auto mb-2 opacity-30" />
             <p className="text-sm">No documents yet</p>
-            <button onClick={openDialog} className="mt-2 text-xs text-blue-600 hover:text-blue-700 font-medium">
+            <button onClick={openDialog} className="mt-2 text-xs text-indigo-600 hover:text-indigo-700 font-medium">
               Upload first document
             </button>
           </div>
@@ -189,7 +189,7 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
           <div className="space-y-4">
             {Object.entries(grouped).map(([type, docs]) => (
               <div key={type}>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">{type}</p>
+                <p className="text-[10px] font-semibold text-gray-400 mb-2">{type}</p>
                 <div className="space-y-1.5">
                   {docs.map((doc) => (
                     <div
@@ -209,7 +209,7 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
                         <button
                           onClick={() => handleDownload(doc)}
                           disabled={downloadingId === doc.id}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
                           title="Download"
                         >
                           {downloadingId === doc.id
@@ -291,13 +291,13 @@ export default function DocumentsSection({ leadId, myRole }: { leadId: string; m
                 onClick={() => fileRef.current?.click()}
                 className={cn(
                   "border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors",
-                  selectedFile ? "border-blue-300 bg-blue-50" : "border-gray-200 hover:border-gray-300"
+                  selectedFile ? "border-indigo-300 bg-indigo-50" : "border-gray-200 hover:border-gray-300"
                 )}
               >
                 {selectedFile ? (
                   <div>
-                    <p className="text-sm font-medium text-blue-700 truncate">{selectedFile.name}</p>
-                    <p className="text-xs text-blue-500 mt-0.5">{formatBytes(selectedFile.size)}</p>
+                    <p className="text-sm font-medium text-indigo-700 truncate">{selectedFile.name}</p>
+                    <p className="text-xs text-indigo-500 mt-0.5">{formatBytes(selectedFile.size)}</p>
                   </div>
                 ) : (
                   <div>

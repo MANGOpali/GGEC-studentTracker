@@ -6,6 +6,7 @@ import { SessionData, sessionOptions } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { PIPELINE_STEPS, WON_STATUSES, LOST_STATUSES, FOLLOWUP_EXCLUDED_STATUSES } from "@/lib/leadStages";
 
+type MonthRow = { m: string; created: number; won: number };
 type WorkloadRow = { counsellorId: string | null; active: number; unassignedStudyAbroad: number; overdue: number; dueToday: number; wonThisMonth: number };
 
 // Admin-only dashboard extras: study-abroad pipeline, unassigned leads, counsellor workload.
@@ -17,13 +18,17 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
-    const { todayStart, todayEnd } = nepalDayBounds(now); // office day in Nepal time
+  const { todayStart, todayEnd } = nepalDayBounds(now); // office day in Nepal time
   const monthStart = startOfMonth(now);
   const closed = [...WON_STATUSES, ...LOST_STATUSES];
   const won = [...WON_STATUSES];
   const excluded = [...FOLLOWUP_EXCLUDED_STATUSES];
 
-  const [byStatus, counsellors, workload] = await Promise.all([
+  // Six Nepal-time months, oldest first (current month included)
+  const npNow = new Date(now.getTime() + (5 * 60 + 45) * 60_000);
+  const sixAgo = new Date(Date.UTC(npNow.getUTCFullYear(), npNow.getUTCMonth() - 5, 1) - (5 * 60 + 45) * 60_000);
+
+  const [byStatus, counsellors, workload, monthRows] = await Promise.all([
     prisma.lead.groupBy({
       by: ["status"],
       where: { isArchived: false, leadType: "STUDY_ABROAD" },
@@ -48,6 +53,19 @@ export async function GET(request: NextRequest) {
       FROM "Lead" l
       WHERE l."isArchived" = false
       GROUP BY l."assignedCounsellorId"`,
+    // New leads per month, and leads that reached a won status that month (by last update)
+    prisma.$queryRaw<MonthRow[]>`
+      SELECT m,
+             sum(created)::int AS created,
+             sum(won)::int AS won
+      FROM (
+        SELECT to_char((l."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kathmandu', 'YYYY-MM') AS m, 1 AS created, 0 AS won
+        FROM "Lead" l WHERE l."isArchived" = false AND l."createdAt" >= ${sixAgo}
+        UNION ALL
+        SELECT to_char((l."updatedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kathmandu', 'YYYY-MM'), 0, 1
+        FROM "Lead" l WHERE l."isArchived" = false AND l."updatedAt" >= ${sixAgo} AND l.status::text = ANY(${won})
+      ) x
+      GROUP BY m`,
   ]);
 
   const statusCount = new Map(byStatus.map((r) => [r.status as string, r._count._all]));
@@ -71,5 +89,14 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ pipeline, unassigned, team });
+  // Fill all six months so the chart never skips one
+  const byMonth = new Map(monthRows.map((r) => [r.m, r]));
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(npNow.getUTCFullYear(), npNow.getUTCMonth() - 5 + i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    const r = byMonth.get(key);
+    return { month: key, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), created: r?.created ?? 0, won: r?.won ?? 0 };
+  });
+
+  return NextResponse.json({ pipeline, unassigned, team, months });
 }

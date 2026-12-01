@@ -214,9 +214,9 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
               <p className="text-sm font-bold text-gray-900">NPR {feeRecord.totalFee.toLocaleString()}</p>
               {feeRecord.discount > 0 && <p className="text-xs text-green-600">-{feeRecord.discount.toLocaleString()} disc</p>}
             </div>
-            <div className="bg-blue-50 rounded-lg p-2.5 text-center">
-              <p className="text-xs text-blue-600">Paid</p>
-              <p className="text-sm font-bold text-blue-700">NPR {totalPaid.toLocaleString()}</p>
+            <div className="bg-indigo-50 rounded-lg p-2.5 text-center">
+              <p className="text-xs text-indigo-600">Paid</p>
+              <p className="text-sm font-bold text-indigo-700">NPR {totalPaid.toLocaleString()}</p>
             </div>
             <div className={`rounded-lg p-2.5 text-center ${balance <= 0 ? "bg-green-50" : "bg-red-50"}`}>
               <p className={`text-xs ${balance <= 0 ? "text-green-600" : "text-red-500"}`}>Balance</p>
@@ -237,13 +237,13 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
           {/* Instalment plan */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide flex items-center gap-1">
+              <p className="text-xs font-medium text-gray-500 flex items-center gap-1">
                 <CalendarClock size={12} />Instalment plan
               </p>
               {canManage && (
                 <div className="flex gap-2">
-                  <button onClick={() => setShowInstDialog(true)} className="text-xs text-blue-600 hover:underline">+ Add</button>
-                  <button onClick={() => { setPlanForm({ count: "3", firstDue: "" }); setShowPlanDialog(true); }} className="text-xs text-blue-600 hover:underline">
+                  <button onClick={() => setShowInstDialog(true)} className="text-xs text-indigo-600 hover:underline">+ Add</button>
+                  <button onClick={() => { setPlanForm({ count: "3", firstDue: "" }); setShowPlanDialog(true); }} className="text-xs text-indigo-600 hover:underline">
                     {allocated.length ? "Replan" : "Monthly plan"}
                   </button>
                 </div>
@@ -279,7 +279,7 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
 
           {feeRecord.payments.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Payments</p>
+              <p className="text-xs font-medium text-gray-500">Payments</p>
               {feeRecord.payments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between group bg-gray-50 rounded-lg px-3 py-2">
                   <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
                   </div>
                   <div className="flex items-center gap-2">
                     <p className="text-xs text-gray-400">{new Date(p.paidAt).toLocaleDateString()}</p>
-                    <a href={`/receipts/${p.id}`} target="_blank" rel="noopener noreferrer" title={`Print receipt #${p.receiptNo}`} className="text-gray-400 hover:text-blue-600 flex items-center gap-0.5 text-[10px]">
+                    <a href={`/receipts/${p.id}`} target="_blank" rel="noopener noreferrer" title={`Print receipt #${p.receiptNo}`} className="text-gray-400 hover:text-indigo-600 flex items-center gap-0.5 text-[10px]">
                       <Receipt size={13} />#{p.receiptNo}
                     </a>
                     {role === "ADMIN" && (
@@ -401,7 +401,7 @@ export default function FeeSection({ leadId, role }: { leadId: string; role: str
               </div>
             </div>
             {planPreview.length > 0 && (
-              <div className="rounded-lg border border-gray-100 divide-y divide-gray-50 text-sm">
+              <div className="rounded-lg border border-gray-100 divide-y divide-[#F0F1F6] text-sm">
                 {planPreview.map((p, i) => (
                   <div key={i} className="flex justify-between px-3 py-1.5">
                     <span className="text-gray-500">{p.dueDate.toLocaleDateString()}</span>

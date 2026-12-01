@@ -147,7 +147,7 @@ function ClassTile({ c, onOpen, muted }: { c: ClassCard; onOpen: (id: string) =>
     <button
       onClick={() => onOpen(c.id)}
       className={cn(
-        "text-left bg-white rounded-2xl border p-4 transition-all hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500",
+        "text-left bg-white rounded-2xl border p-4 transition-all hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500",
         done ? "border-emerald-200" : "border-gray-200", muted && "opacity-70",
       )}
     >
@@ -159,11 +159,11 @@ function ClassTile({ c, onOpen, muted }: { c: ClassCard; onOpen: (id: string) =>
         {done ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><CheckCircle2 size={12} />Done</span>
         ) : c.students > 0 ? (
-          <span className="text-[11px] font-semibold text-white bg-blue-600 px-2.5 py-1 rounded-lg">{c.marked ? "Continue" : "Mark"}</span>
+          <span className="text-[11px] font-semibold text-white bg-indigo-600 px-2.5 py-1 rounded-lg">{c.marked ? "Continue" : "Mark"}</span>
         ) : null}
       </div>
       <div className="mt-3 h-1.5 rounded-full bg-gray-100 overflow-hidden">
-        <div className={cn("h-full rounded-full", done ? "bg-emerald-500" : "bg-blue-500")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full", done ? "bg-emerald-500" : "bg-indigo-500")} style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2 flex items-center gap-3 text-xs text-gray-500">
         <span><span className="font-semibold text-gray-800">{c.marked}</span>/{c.students} marked</span>
@@ -340,7 +340,7 @@ function ClassSheet({ stickyTop, shiftId, date, today, dateBar, onBack }: {
           <p className="text-sm text-gray-500">No students in this class.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+        <div className="bg-white rounded-[22px] divide-y divide-[#F0F1F6]">
           {visible.map((s) => <StudentRow key={s.id} s={s} mark={marks[s.id] ?? null} onMark={(m) => toggle(s.id, m)} />)}
           {visible.length === 0 && <p className="px-4 py-6 text-sm text-gray-400 text-center">No match.</p>}
         </div>
@@ -366,7 +366,7 @@ function ClassSheet({ stickyTop, shiftId, date, today, dateBar, onBack }: {
       {absentees.length > 0 && (
         <div className="bg-white rounded-2xl border border-red-200">
           <p className="px-4 pt-3 pb-1 text-sm font-semibold text-red-700 flex items-center gap-1.5"><AlertTriangle size={14} />Absent {date === today ? "today" : `on ${formatDate(date)}`} ({absentees.length})</p>
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-[#F0F1F6]">
             {absentees.map((s) => (
               <li key={s.id} className="flex items-center gap-2 px-4 py-2">
                 <span className="text-sm text-gray-800 flex-1 truncate">{s.studentName}</span>
@@ -395,10 +395,10 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
 function StudentRow({ s, mark, onMark }: { s: SheetStudent; mark: Mark | null; onMark: (m: Mark) => void }) {
   const pct = s.marked ? Math.round((s.attended / s.marked) * 100) : null;
   return (
-    <div className={cn("flex items-center gap-3 px-3 sm:px-4 py-2.5 transition-colors", !mark && "bg-blue-50/30")}>
+    <div className={cn("flex items-center gap-3 px-3 sm:px-4 py-2.5 transition-colors", !mark && "bg-indigo-50/30")}>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <Link href={`/leads/${s.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-700 truncate">{s.studentName}</Link>
+          <Link href={`/leads/${s.id}`} className="text-sm font-medium text-gray-900 hover:text-indigo-700 truncate">{s.studentName}</Link>
           {s.studentStatus === "TRIAL" && <span className="text-[10px] font-medium text-yellow-700 bg-yellow-100 px-1.5 rounded-full">Trial</span>}
           {!s.studentStatus && <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-1.5 rounded-full">New</span>}
         </div>

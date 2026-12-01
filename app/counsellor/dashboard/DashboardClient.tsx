@@ -4,16 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { differenceInCalendarDays } from "date-fns";
-import {
-  Calendar, Users, AlertCircle, FileText, UserPlus, Clock, PhoneCall, Phone, MessageCircle, Trophy, Timer, Target, ArrowRight,
-} from "lucide-react";
+import { Users, AlertCircle, FileText, Clock, Phone, MessageCircle, Trophy } from "lucide-react";
 import KPICard from "@/components/dashboard/KPICard";
 import MyTasksWidget from "@/components/tasks/MyTasksWidget";
 import LogCallDialog, { type CallTarget } from "@/components/leads/LogCallDialog";
 import StatusBadge from "@/components/leads/StatusBadge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader, Panel, AttentionStrip, Avatar, EmptyLine, useGreeting } from "@/components/dashboard/Panel";
 import { cn, formatDate } from "@/lib/utils";
 import CountryFlag from "@/components/ui/CountryFlag";
 import { APPLICATION_STATUSES } from "@/lib/applications";
@@ -33,13 +30,14 @@ type CounsellorDash = {
 const L = "/counsellor/leads";
 
 function hoursLabel(h: number | null) {
-  if (h === null) return "—";
+  if (h === null) return "No calls yet";
   if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
-  if (h < 48) return `${Math.round(h)} h`;
+  if (h < 48) return `${Math.round(h)} hours`;
   return `${Math.round(h / 24)} days`;
 }
 
 export default function CounsellorDashboardClient() {
+  const greeting = useGreeting();
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
 
   const { data: stats } = useQuery({
@@ -59,6 +57,7 @@ export default function CounsellorDashboardClient() {
   const r = data?.results;
   const apps = data?.applications;
   const activeApps = apps ? apps.total - (apps.byStatus.REJECTED ?? 0) - (apps.byStatus.WITHDRAWN ?? 0) : 0;
+  const callsToday = (stats?.overdueFollowUps ?? 0) + (stats?.followUpsDueToday ?? 0);
 
   function missedCall(c: Call) {
     const t = MESSAGE_TEMPLATES.find((m) => m.key === "missed_call")!;
@@ -71,173 +70,145 @@ export default function CounsellorDashboardClient() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">My Dashboard</h1>
-        <Link href="/leads/new"><Button><UserPlus size={16} className="mr-1" />Add Lead</Button></Link>
-      </div>
+    <div>
+      <PageHeader
+        title={greeting}
+        subtitle={stats ? (callsToday ? `You have ${callsToday} call${callsToday === 1 ? "" : "s"} to make today.` : "No calls due today.") : " "}
+      />
 
-      {/* Alerts */}
-      {stats && (stats.overdueFollowUps > 0 || stats.staleNew > 0) && (
-        <div className="flex flex-col sm:flex-row gap-2">
-          {stats.overdueFollowUps > 0 && (
-            <Link href={`${L}?stage=overdue`} className="flex-1 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 hover:bg-red-100">
-              <AlertCircle size={16} /><span><b>{stats.overdueFollowUps}</b> overdue follow-up{stats.overdueFollowUps > 1 ? "s" : ""}</span><ArrowRight size={14} className="ml-auto" />
-            </Link>
-          )}
-          {stats.staleNew > 0 && (
-            <Link href={`${L}?stage=stale`} className="flex-1 flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm text-orange-700 hover:bg-orange-100">
-              <Clock size={16} /><span><b>{stats.staleNew}</b> new lead{stats.staleNew > 1 ? "s" : ""} not contacted for 48h+</span><ArrowRight size={14} className="ml-auto" />
-            </Link>
-          )}
-        </div>
-      )}
+      <AttentionStrip items={[
+        { show: (stats?.overdueFollowUps ?? 0) > 0, href: "/counsellor/followups", tone: "red", icon: AlertCircle,
+          text: <><b>{stats?.overdueFollowUps}</b> follow-up{stats?.overdueFollowUps === 1 ? " is" : "s are"} overdue</> },
+        { show: (stats?.staleNew ?? 0) > 0, href: `${L}?stage=stale`, tone: "amber", icon: Clock,
+          text: <><b>{stats?.staleNew}</b> new lead{stats?.staleNew === 1 ? "" : "s"} not called for 48 hours</> },
+      ]} />
 
-      {/* KPIs — each opens the matching list */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {!stats ? (
-          Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)
-        ) : (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        {!stats ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-[22px]" />) : (
           <>
-            <KPICard title="My Leads" value={stats.totalLeads} icon={Users} color="blue" href={L} />
-            <KPICard title="New" value={stats.newLeads} icon={UserPlus} color="purple" href={`${L}?stage=new`} />
-            <KPICard title="Due Today" value={stats.followUpsDueToday} icon={Calendar} color="amber" href={`${L}?stage=due_today`} />
-            <KPICard title="Overdue" value={stats.overdueFollowUps} icon={AlertCircle} color="red" href={`${L}?stage=overdue`} />
-            <KPICard title="Applications" value={activeApps} icon={FileText} color="teal" href="/counsellor/applications" />
+            <KPICard hero title="Calls today" value={callsToday} icon={Phone} href="/counsellor/followups"
+              subtitle={`${stats.overdueFollowUps} overdue, ${stats.followUpsDueToday} due today`} />
+            <KPICard title="My leads" value={stats.totalLeads} icon={Users} color="blue" href={L}
+              delta={stats.newLeads ? { label: `${stats.newLeads} new`, tone: "up" } : undefined} />
             <KPICard title="Won this month" value={r?.wonThisMonth ?? 0} icon={Trophy} color="green" href={`${L}?stage=won`} />
+            <KPICard title="Applications" value={activeApps} icon={FileText} color="teal" href="/counsellor/applications"
+              subtitle={apps?.needsAction.length ? `${apps.needsAction.length} need action` : "in progress"} />
           </>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Calls to make */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base">
-              Calls to make{calls.length > 0 && <span className="ml-2 text-xs font-medium text-gray-400">{calls.length >= 15 ? "15+" : calls.length}</span>}
-            </CardTitle>
-            <Link href="/counsellor/followups" className="text-xs text-blue-600 hover:underline">All follow-ups</Link>
-          </CardHeader>
-          <CardContent className="p-0">
-            {isLoading ? (
-              <div className="p-4 space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
-            ) : calls.length === 0 ? (
-              <p className="text-sm text-gray-400 py-10 text-center">Nothing due today 🎉</p>
-            ) : (
-              <ul className="divide-y divide-gray-50">
-                {calls.map((c) => {
-                  const days = differenceInCalendarDays(today, new Date(c.nextFollowUpAt));
-                  return (
-                    <li key={c.id} className="flex items-center gap-3 px-4 py-2.5">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Link href={`/leads/${c.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-700 truncate">{c.studentName}</Link>
-                          {c.country && <CountryFlag country={c.country} />}
-                          <StatusBadge status={c.status} />
-                        </div>
-                        <p className="text-xs text-gray-500 truncate">
-                          {c.phone}
-                          {" · "}{c.lastContactedAt ? `last contact ${formatDate(c.lastContactedAt)}` : "never contacted"}
-                        </p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+        <Panel className="lg:col-span-2" title="Calls to make" hint="Overdue first. After a call you log how it went and book the next one."
+          action={{ href: "/counsellor/followups", label: "All follow-ups" }}>
+          {isLoading ? <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+            : calls.length === 0 ? <EmptyLine>Nothing due today</EmptyLine> : (
+            <ul className="-my-1">
+              {calls.map((c) => {
+                const days = differenceInCalendarDays(today, new Date(c.nextFollowUpAt));
+                return (
+                  <li key={c.id} className="flex items-center gap-3 py-3 border-b last:border-0 border-[#F0F1F6]">
+                    <Avatar name={c.studentName} className={days > 0 ? "bg-rose-100 text-rose-800" : undefined} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Link href={`/leads/${c.id}`} className="text-sm font-semibold text-[#14162B] hover:text-[#4F46E5] truncate">{c.studentName}</Link>
+                        {c.country && <CountryFlag country={c.country} />}
+                        <StatusBadge status={c.status} />
                       </div>
-                      <span className={cn("text-xs font-semibold whitespace-nowrap", days > 0 ? "text-red-600" : "text-amber-600")}>
-                        {days > 0 ? `${days}d overdue` : "Today"}
-                      </span>
-                      <a href={`tel:${c.phone}`} title={`Call ${c.phone}`} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50"><Phone size={14} /></a>
-                      <button onClick={() => missedCall(c)} title="WhatsApp: tried calling you" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"><MessageCircle size={14} /></button>
-                      <button
-                        onClick={() => setCallTarget(c)}
-                        className="flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 px-2 py-1 rounded-lg"
-                      >
-                        <PhoneCall size={12} />Log
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+                      <p className={cn("text-xs mt-0.5 truncate", days > 0 ? "text-rose-700" : "text-[#6B7085]")}>
+                        {days > 0 ? `${days} day${days === 1 ? "" : "s"} overdue. ` : "Due today. "}
+                        {c.lastContactedAt ? `Last spoke ${formatDate(c.lastContactedAt)}` : "Never contacted"}
+                      </p>
+                    </div>
+                    <a href={`tel:${c.phone}`} onClick={() => setTimeout(() => setCallTarget(c), 400)}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-[13px] font-semibold hover:bg-emerald-200">
+                      <Phone size={14} />Call
+                    </a>
+                    <button onClick={() => missedCall(c)} aria-label={`WhatsApp ${c.studentName}`} title="WhatsApp: tried calling you"
+                      className="w-9 h-9 rounded-xl bg-[#F4F5FB] text-[#4B5065] flex items-center justify-center hover:bg-[#ECEEF5]">
+                      <MessageCircle size={15} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
 
-        {/* My results */}
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">My results</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            {isLoading || !r ? <Skeleton className="h-36" /> : (
-              <>
-                <ResultRow icon={Trophy} label="Won this month" value={String(r.wonThisMonth)} cls="text-emerald-600" />
-                <ResultRow icon={UserPlus} label="New leads this month" value={String(r.newThisMonth)} />
-                <ResultRow
-                  icon={Target}
-                  label="Win rate (study abroad, 90 days)"
-                  value={r.winRate === null ? "—" : `${r.winRate}%`}
-                  hint={r.decided ? `of ${r.decided} decided` : "no decided leads yet"}
-                />
-                <ResultRow
-                  icon={Timer}
-                  label="Avg. time to first contact"
-                  value={hoursLabel(r.avgHoursToFirstTouch)}
-                  cls={r.avgHoursToFirstTouch !== null && r.avgHoursToFirstTouch > 24 ? "text-red-600" : undefined}
-                  hint="aim for under 24 h"
-                />
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Applications */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CardTitle className="text-base">Applications</CardTitle>
-          <Link href="/counsellor/applications" className="text-xs text-blue-600 hover:underline">All applications</Link>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {isLoading || !apps ? <Skeleton className="h-20" /> : apps.total === 0 ? (
-            <p className="text-sm text-gray-400 py-4 text-center">No university applications yet. Add them from a lead&apos;s Applications tab.</p>
-          ) : (
+        <Panel title="My results" hint="Study abroad, last 90 days">
+          {isLoading || !r ? <Skeleton className="h-60" /> : (
             <>
-              <div className="flex flex-wrap gap-2">
-                {APPLICATION_STATUSES.filter((s) => apps.byStatus[s.key]).map((s) => (
-                  <Link key={s.key} href={`/counsellor/applications?status=${s.key}`} className={cn("text-xs font-medium px-2.5 py-1 rounded-full hover:opacity-80", s.cls)}>
-                    {s.label} · {apps.byStatus[s.key]}
-                  </Link>
-                ))}
-              </div>
-              {apps.needsAction.length > 0 && (
-                <ul className="divide-y divide-gray-100 border-t border-gray-100">
-                  {apps.needsAction.map((a) => (
-                    <li key={a.id} className="flex items-center gap-3 py-2">
-                      <div className="flex-1 min-w-0">
-                        <Link href={`/leads/${a.leadDbId}#applications`} className="text-sm font-medium text-gray-900 hover:text-blue-700">{a.studentName}</Link>
-                        <p className="text-xs text-gray-500 truncate">{a.universityName}{a.course ? ` · ${a.course}` : ""}</p>
-                      </div>
-                      <span className="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full whitespace-nowrap">{a.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <WinRing rate={r.winRate} />
+              <dl className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between"><dt className="text-[#4B5065]">Decided</dt><dd className="font-bold">{r.decided} lead{r.decided === 1 ? "" : "s"}</dd></div>
+                <div className="flex justify-between"><dt className="text-[#4B5065]">New this month</dt><dd className="font-bold">{r.newThisMonth}</dd></div>
+                <div className="flex justify-between items-center">
+                  <dt className="text-[#4B5065]">Time to first call</dt>
+                  <dd className={cn("text-xs font-bold px-2 py-0.5 rounded-full",
+                    r.avgHoursToFirstTouch !== null && r.avgHoursToFirstTouch > 24 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800")}>
+                    {hoursLabel(r.avgHoursToFirstTouch)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-xs text-[#8A8FA3]">Aim for a first call within a day. Logging every call keeps this accurate.</p>
             </>
           )}
-        </CardContent>
-      </Card>
+        </Panel>
+      </div>
+
+      <Panel className="mb-5" title="Applications" hint="University applications across your students" action={{ href: "/counsellor/applications", label: "Open applications" }}>
+        {isLoading || !apps ? <Skeleton className="h-20" /> : apps.total === 0 ? (
+          <div className="rounded-2xl border-[1.5px] border-dashed border-[#C7D2FE] px-4 py-5 text-center">
+            <p className="text-sm font-semibold text-[#3730A3]">No applications yet</p>
+            <p className="text-xs text-[#6B7085] mt-0.5">Add one from a student&apos;s Applications tab.</p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {APPLICATION_STATUSES.map((s) => (
+                <Link key={s.key} href={`/counsellor/applications?status=${s.key}`} className="rounded-2xl bg-[#F4F5FB] p-3.5 hover:bg-[#ECEEF5]">
+                  <p className="text-xs text-[#6B7085] truncate">{s.label}</p>
+                  <p className="mt-1 text-xl font-extrabold tabular-nums">{apps.byStatus[s.key] ?? 0}</p>
+                </Link>
+              ))}
+            </div>
+            {apps.needsAction.length > 0 && (
+              <ul className="mt-4">
+                {apps.needsAction.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 py-3 border-t border-[#F0F1F6]">
+                    <div className="flex-1 min-w-0">
+                      <Link href={`/leads/${a.leadDbId}#applications`} className="text-sm font-semibold hover:text-[#4F46E5]">{a.studentName}</Link>
+                      <p className="text-xs text-[#6B7085] truncate">{a.universityName}{a.course ? `, ${a.course}` : ""}</p>
+                    </div>
+                    <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg whitespace-nowrap">{a.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Panel>
 
       <MyTasksWidget />
-
       <LogCallDialog lead={callTarget} onClose={() => setCallTarget(null)} />
     </div>
   );
 }
 
-function ResultRow({ icon: Icon, label, value, hint, cls }: { icon: React.ElementType; label: string; value: string; hint?: string; cls?: string }) {
+function WinRing({ rate }: { rate: number | null }) {
+  const C = 2 * Math.PI * 80;
+  const pct = rate ?? 0;
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center flex-shrink-0"><Icon size={15} /></div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-500">{label}</p>
-        {hint && <p className="text-[10px] text-gray-400">{hint}</p>}
+    <div className="relative mx-auto w-40 h-40">
+      <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label={rate === null ? "No decided leads yet" : `Win rate ${rate} percent`}>
+        <g transform="rotate(-90 100 100)" fill="none" strokeWidth="16" strokeLinecap="round">
+          <circle cx="100" cy="100" r="80" stroke="#ECEEF5" />
+          {pct > 0 && <circle cx="100" cy="100" r="80" stroke="#4F46E5" strokeDasharray={`${(pct / 100) * C} ${C}`} />}
+        </g>
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-3xl font-extrabold tracking-tight">{rate === null ? "None" : `${rate}%`}</span>
+        <span className="text-xs text-[#6B7085]">win rate</span>
       </div>
-      <p className={cn("text-lg font-bold tabular-nums", cls ?? "text-gray-900")}>{value}</p>
     </div>
   );
 }

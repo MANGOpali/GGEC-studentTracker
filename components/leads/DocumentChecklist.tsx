@@ -57,17 +57,17 @@ export default function DocumentChecklist({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center justify-between">
         <div>
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Document checklist</span>
+          <span className="text-xs font-semibold text-gray-400">Document checklist</span>
           {countryName && <span className="text-xs text-gray-400"> · {countryName}</span>}
         </div>
         <span className={cn("text-xs font-semibold", pct === 100 ? "text-emerald-600" : "text-gray-600")}>{done}/{items.length}</span>
       </div>
       <div className="px-5 pt-3">
         <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-emerald-500" : "bg-blue-500")} style={{ width: `${pct}%` }} />
+          <div className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-emerald-500" : "bg-indigo-500")} style={{ width: `${pct}%` }} />
         </div>
       </div>
       <div className="px-3 py-2 grid grid-cols-1 sm:grid-cols-2 gap-x-2">

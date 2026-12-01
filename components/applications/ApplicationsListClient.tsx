@@ -115,7 +115,7 @@ function Applications({ role }: { role: "ADMIN" | "COUNSELLOR" }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{role === "COUNSELLOR" ? "My Applications" : "Applications"}</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">{role === "COUNSELLOR" ? "My Applications" : "Applications"}</h1>
           <p className="text-sm text-gray-500 mt-0.5">University applications across {role === "COUNSELLOR" ? "your" : "all"} students</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -137,7 +137,7 @@ function Applications({ role }: { role: "ADMIN" | "COUNSELLOR" }) {
       </div>
 
       {/* Status tabs */}
-      <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-gray-200">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[#E9EBF4] overflow-x-auto no-scrollbar w-fit max-w-full">
         {TABS.filter((t) => ["active", "action", "all"].includes(t.key) || counts[t.key]).map((t) => {
           const active = status === t.key;
           const n = counts[t.key];
@@ -146,15 +146,15 @@ function Applications({ role }: { role: "ADMIN" | "COUNSELLOR" }) {
               key={t.key}
               onClick={() => setParams({ status: t.key })}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-2 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors",
-                active ? "border-blue-600 text-blue-700" : "border-transparent text-gray-500 hover:text-gray-800",
+                "flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors",
+                active ? "bg-white text-[#3730A3] shadow-[0_1px_3px_rgba(20,22,43,0.08)]" : "text-[#6B7085] hover:text-[#14162B]",
               )}
             >
               {t.key === "action" && <AlertTriangle size={12} className="text-amber-500" />}
               {t.label}
               {n !== undefined && (
                 <span className={cn("text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
-                  t.key === "action" && n > 0 ? "bg-amber-100 text-amber-700" : active ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500")}>{n}</span>
+                  t.key === "action" && n > 0 ? "bg-amber-100 text-amber-700" : active ? "bg-indigo-50 text-[#3730A3]" : "bg-white/70 text-[#4B5065]")}>{n}</span>
               )}
             </button>
           );
@@ -164,23 +164,23 @@ function Applications({ role }: { role: "ADMIN" | "COUNSELLOR" }) {
       {isLoading && !data ? (
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
       ) : apps.length === 0 ? (
-        <div className="text-center py-14 bg-white rounded-2xl border text-gray-400">
+        <div className="text-center py-14 bg-white rounded-[22px] text-[#8A8FA3]">
           <GraduationCap size={32} className="mx-auto mb-2 opacity-30" />
           <p className="text-sm">{urlSearch ? "No applications match" : status === "action" ? "Nothing needs action right now 🎉" : "No applications here yet"}</p>
           {!urlSearch && counts.all === 0 && <p className="text-xs mt-1">Add applications from a student&apos;s <b>Applications</b> tab.</p>}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+        <div className="bg-white rounded-[22px] divide-y divide-[#F0F1F6]">
           {apps.map((a) => {
             const hint = actionHint(a);
             return (
               <div key={a.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/leads/${a.leadDbId}#applications`} className="text-sm font-semibold text-gray-900 hover:text-blue-700">{a.studentName}</Link>
+                    <Link href={`/leads/${a.leadDbId}#applications`} className="text-sm font-semibold text-gray-900 hover:text-indigo-700">{a.studentName}</Link>
                     <span className="text-[10px] font-mono text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{a.leadId}</span>
                     {a.country && <CountryFlag country={a.country} />}
-                    {role === "ADMIN" && a.counsellor && <span className="text-[11px] text-blue-600">{a.counsellor}</span>}
+                    {role === "ADMIN" && a.counsellor && <span className="text-[11px] text-indigo-600">{a.counsellor}</span>}
                   </div>
                   <p className="text-sm text-gray-700 truncate">
                     {a.universityName}

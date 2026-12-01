@@ -49,7 +49,7 @@ function SummaryCard({ icon: Icon, label, value, sub, color }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string; color: string;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex items-center gap-4">
+    <div className="bg-white rounded-[22px] p-5 flex items-center gap-4">
       <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${color}`}>
         <Icon size={20} />
       </div>
@@ -101,7 +101,7 @@ export default function ReportsClient() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Reports</h1>
+        <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Reports</h1>
         <p className="text-sm text-gray-500 mt-0.5">Analytics, source breakdown, and fee overview</p>
       </div>
 
@@ -138,8 +138,8 @@ export default function ReportsClient() {
       )}
 
       {/* Funnel Chart */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+      <div className="bg-white rounded-[22px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#F0F1F6] flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center">
             <TrendingUp size={13} className="text-indigo-500" />
           </div>
@@ -168,8 +168,8 @@ export default function ReportsClient() {
       </div>
 
       {/* Source Breakdown Table */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+      <div className="bg-white rounded-[22px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#F0F1F6] flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-amber-50 flex items-center justify-center">
             <Megaphone size={13} className="text-amber-500" />
           </div>
@@ -181,13 +181,13 @@ export default function ReportsClient() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100">
+                <tr className="border-b border-[#F0F1F6]">
                   {["Source", "Total", "Contacted", "Counselling", "Applications", "Enrolled", "Conversion"].map((h) => (
-                    <th key={h} className={`px-5 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider ${h === "Source" ? "text-left" : "text-right"}`}>{h}</th>
+                    <th key={h} className={`px-5 py-3.5 text-xs font-semibold text-gray-400 ${h === "Source" ? "text-left" : "text-right"}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {sourceStats.map((s, i) => (
                   <tr key={s.sourceName} className="hover:bg-gray-50/60 transition-colors group">
                     <td className="px-5 py-3.5">
@@ -213,7 +213,7 @@ export default function ReportsClient() {
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-gray-200 bg-gray-50/50">
-                  <td className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wide">Total</td>
+                  <td className="px-5 py-3 text-xs font-bold text-gray-500">Total</td>
                   <td className="px-5 py-3 text-right font-bold text-gray-900">{totalLeads}</td>
                   <td className="px-5 py-3 text-right font-bold text-gray-900">{sourceStats.reduce((s, r) => s + r.contacted, 0)}</td>
                   <td className="px-5 py-3 text-right font-bold text-gray-900">{sourceStats.reduce((s, r) => s + r.counselling, 0)}</td>
@@ -230,8 +230,8 @@ export default function ReportsClient() {
       {/* Countries */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Country bar chart */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+        <div className="bg-white rounded-[22px] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#F0F1F6] flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-teal-50 flex items-center justify-center">
               <Globe size={13} className="text-teal-500" />
             </div>
@@ -259,8 +259,8 @@ export default function ReportsClient() {
         </div>
 
         {/* Country donut */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+        <div className="bg-white rounded-[22px] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#F0F1F6] flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-purple-50 flex items-center justify-center">
               <Globe size={13} className="text-purple-500" />
             </div>

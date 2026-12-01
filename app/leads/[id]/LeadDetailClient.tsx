@@ -11,6 +11,7 @@ import {
   DollarSign, Loader2, Plus
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,7 +77,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 const ACTION_COLORS: Record<string, string> = {
   CREATE_LEAD: "bg-green-100 text-green-600",
-  CHANGE_STATUS: "bg-blue-100 text-blue-600",
+  CHANGE_STATUS: "bg-indigo-100 text-indigo-600",
   ADD_NOTE: "bg-amber-100 text-amber-600",
   SCHEDULE_FOLLOWUP: "bg-purple-100 text-purple-600",
   ASSIGN_LEAD: "bg-teal-100 text-teal-600",
@@ -89,7 +90,7 @@ const ACTION_COLORS: Record<string, string> = {
 };
 
 const TYPE_CONFIG: Record<string, { bar: string; light: string; text: string }> = {
-  STUDY_ABROAD: { bar: "bg-blue-500",   light: "bg-blue-50",   text: "text-blue-600" },
+  STUDY_ABROAD: { bar: "bg-indigo-500",   light: "bg-indigo-50",   text: "text-indigo-600" },
   IELTS_CLASS:  { bar: "bg-violet-500", light: "bg-violet-50", text: "text-violet-600" },
   PTE_CLASS:    { bar: "bg-orange-500", light: "bg-orange-50", text: "text-orange-600" },
   DATE_BOOKING: { bar: "bg-teal-500",   light: "bg-teal-50",   text: "text-teal-600" },
@@ -113,7 +114,7 @@ function InfoRow({ label, value, icon: Icon }: { label: string; value: React.Rea
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="py-2.5 border-b border-gray-50 last:border-0">
-      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-[10px] font-semibold text-gray-400 mb-0.5">{label}</p>
       <p className="text-sm text-gray-800 font-medium leading-snug">{value}</p>
     </div>
   );
@@ -327,8 +328,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
     <div className="max-w-5xl mx-auto space-y-5">
 
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className={cn("h-0.5", typeConfig.bar)} />
+      <div className="bg-white rounded-[22px] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 flex flex-wrap items-start gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button onClick={() => router.back()} className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors flex-shrink-0">
@@ -339,7 +339,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base font-bold text-gray-900 leading-tight">{lead.studentName}</h1>
+                <h1 className="text-xl font-extrabold tracking-tight text-[#14162B] leading-tight">{lead.studentName}</h1>
                 {lead.country && <CountryFlag country={lead.country.name} />}
                 <StatusBadge status={lead.status} />
                 <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", LEAD_TYPE_COLORS[lead.leadType] ?? "bg-gray-100 text-gray-600")}>
@@ -347,20 +347,22 @@ export default function LeadDetailClient({ id }: { id: string }) {
                 </span>
               </div>
               <div className="flex items-center gap-2.5 mt-0.5 flex-wrap">
-                <span className="font-mono text-[11px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">{lead.leadId}</span>
+                <span className="font-mono text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{lead.leadId}</span>
                 <span className="text-xs text-gray-400">{lead.phone}</span>
                 {lead.email && <span className="text-xs text-gray-400 hidden sm:inline">{lead.email}</span>}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap">
-            <a href={`tel:${lead.phone}`} title="Call" className="w-8 h-8 rounded-lg border border-green-200 flex items-center justify-center text-green-600 hover:bg-green-50 transition-colors">
-              <Phone size={14} />
+          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+            {/* Calling opens the log dialog, so there is one Call button and no separate "Log call" */}
+            <a
+              href={`tel:${lead.phone}`}
+              onClick={() => setTimeout(() => setCallTarget(lead), 400)}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-semibold hover:bg-emerald-200 transition-colors"
+            >
+              <Phone size={15} />Call
             </a>
-            <Button variant="outline" size="sm" onClick={() => setCallTarget(lead)} className="h-8 text-xs px-2.5 gap-1 border-green-200 text-green-700 hover:bg-green-50">
-              <Phone size={12} />Log call
-            </Button>
             <WhatsAppMenu
               leadId={lead.id}
               phone={lead.phone}
@@ -375,21 +377,23 @@ export default function LeadDetailClient({ id }: { id: string }) {
                 missingDocs,
               }}
             />
-            <button onClick={() => setShowFollowUpDialog(true)} title="Schedule follow-up" className="w-8 h-8 rounded-lg border border-purple-200 flex items-center justify-center text-purple-500 hover:bg-purple-50 transition-colors">
-              <Calendar size={14} />
-            </button>
-            <button onClick={() => { setNote(""); setShowNoteDialog(true); }} title="Add note" className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors">
-              <MessageSquare size={14} />
-            </button>
-            <button onClick={() => setShowAddProgramDialog(true)} title="Add to program" className="w-8 h-8 rounded-lg border border-indigo-200 flex items-center justify-center text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-              <Plus size={14} />
-            </button>
-            <Button variant="outline" size="sm" onClick={openEdit} className="gap-1.5 h-8 text-xs px-3">
-              <Pencil size={12} /><span className="hidden xs:inline">Edit</span>
+            <Button onClick={openStatusDialog} className="h-10 gap-2 px-4 rounded-xl text-sm font-semibold shadow-[0_10px_24px_-12px_rgba(79,70,229,0.9)]">
+              <Zap size={15} />Change status
             </Button>
-            <Button size="sm" onClick={openStatusDialog} className="gap-1.5 h-8 text-xs px-3">
-              <Zap size={12} /><span className="hidden xs:inline">Status</span>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button aria-label="More actions" className="w-10 h-10 rounded-xl bg-[#F4F5FB] text-[#14162B] flex items-center justify-center hover:bg-[#ECEEF5] transition-colors">
+                  <MoreHorizontal size={18} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5">
+                <DropdownMenuItem onSelect={openEdit} className="h-10 gap-2.5 rounded-xl"><Pencil size={15} />Edit details</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowFollowUpDialog(true)} className="h-10 gap-2.5 rounded-xl"><Calendar size={15} />Schedule follow-up</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setCallTarget(lead)} className="h-10 gap-2.5 rounded-xl"><Phone size={15} />Log a past call</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { setNote(""); setShowNoteDialog(true); }} className="h-10 gap-2.5 rounded-xl"><MessageSquare size={15} />Add note</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowAddProgramDialog(true)} className="h-10 gap-2.5 rounded-xl"><Plus size={15} />Add to another program</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
@@ -397,7 +401,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left: tabbed content */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="flex gap-0.5 p-1 bg-gray-100/80 rounded-xl overflow-x-auto no-scrollbar">
+          <div className="flex gap-0.5 p-1 bg-[#E9EBF4] rounded-2xl overflow-x-auto no-scrollbar">
             {visibleTabs.map((t) => {
               const active = currentTab === t.key;
               return (
@@ -406,15 +410,15 @@ export default function LeadDetailClient({ id }: { id: string }) {
                   onClick={() => selectTab(t.key)}
                   className={cn(
                     "flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-all",
-                    active ? "bg-white text-blue-700 shadow-sm" : "text-gray-500 hover:text-gray-800 hover:bg-white/60",
+                    active ? "bg-white text-indigo-700 shadow-sm" : "text-gray-500 hover:text-gray-800 hover:bg-white/60",
                   )}
                 >
-                  <t.icon size={13} className={active ? "text-blue-600" : "text-gray-400"} />
+                  <t.icon size={13} className={active ? "text-indigo-600" : "text-gray-400"} />
                   {t.label}
                   {!!t.count && (
                     <span className={cn(
                       "text-[10px] min-w-[16px] px-1 py-px rounded-full tabular-nums",
-                      active ? "bg-blue-50 text-blue-700" : "bg-gray-200/80 text-gray-500",
+                      active ? "bg-indigo-50 text-indigo-700" : "bg-gray-200/80 text-gray-500",
                     )}>{t.count}</span>
                   )}
                 </button>
@@ -425,9 +429,9 @@ export default function LeadDetailClient({ id }: { id: string }) {
           {currentTab === "overview" && (
             <>
               {/* Student Details */}
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3 border-b border-gray-100">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Student</span>
+              <div className="bg-white rounded-[22px] overflow-hidden">
+                <div className="px-5 py-3 border-b border-[#F0F1F6]">
+                  <span className="text-xs font-semibold text-gray-400">Student</span>
                 </div>
                 <div className="px-5 py-2 grid grid-cols-2 sm:grid-cols-3 gap-x-6">
                   <Field label="Phone" value={lead.phone} />
@@ -453,10 +457,10 @@ export default function LeadDetailClient({ id }: { id: string }) {
 
               {/* Latest activity preview */}
               {lead.activities.length > 0 && (
-                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-5 py-3">
+                <div className="bg-white rounded-[22px] px-5 py-3">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Latest activity</span>
-                    <button onClick={() => selectTab("activity")} className="text-xs text-blue-600 hover:underline">View all</button>
+                    <span className="text-xs font-semibold text-gray-400">Latest activity</span>
+                    <button onClick={() => selectTab("activity")} className="text-xs text-indigo-600 hover:underline">View all</button>
                   </div>
                   {lead.activities.slice(0, 3).map((a) => (
                     <div key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
@@ -476,13 +480,13 @@ export default function LeadDetailClient({ id }: { id: string }) {
           )}
 
           {currentTab === "activity" && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-white rounded-[22px] overflow-hidden">
+              <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Activity</span>
+                  <span className="text-xs font-semibold text-gray-400">Activity</span>
                   {lead.activities.length > 0 && <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{lead.activities.length}</span>}
                 </div>
-                <button onClick={() => { setNote(""); setShowNoteDialog(true); }} className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                <button onClick={() => { setNote(""); setShowNoteDialog(true); }} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
                   <MessageSquare size={11} />Note
                 </button>
               </div>
@@ -513,7 +517,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
                               <div className="flex items-center gap-1.5 mt-1">
                                 <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.from as string]}</span>
                                 <ArrowLeft size={10} className="text-gray-400 rotate-180" />
-                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.to as string]}</span>
+                                <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{STATUS_LABELS[activity.metadata.to as string]}</span>
                               </div>
                             )}
                             {activity.action === "ADD_NOTE" && activity.metadata?.note != null && (
@@ -580,8 +584,8 @@ export default function LeadDetailClient({ id }: { id: string }) {
           {currentTab === "credentials" && <CredentialsSection leadId={lead.id} myRole={myRole} />}
 
           {currentTab === "fees" && hasFees && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
+            <div className="bg-white rounded-[22px] overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#F0F1F6] flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
                   <DollarSign size={13} className="text-emerald-500" />
                 </div>
@@ -597,17 +601,17 @@ export default function LeadDetailClient({ id }: { id: string }) {
         {/* Right column: always-visible summary */}
         <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           {/* Lead Info */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Details</span>
+          <div className="bg-white rounded-[22px] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#F0F1F6]">
+              <span className="text-xs font-semibold text-gray-400">Details</span>
             </div>
-            <div className="px-4 py-1 divide-y divide-gray-50">
+            <div className="px-4 py-1 divide-y divide-[#F0F1F6]">
               <SideRow label="Source" value={lead.source.name} />
               {lead.branch && <SideRow label="Branch" value={lead.branch.name} />}
               <SideRow
                 label="Counsellor"
                 value={lead.assignedCounsellor
-                  ? <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 text-[9px] font-bold flex items-center justify-center flex-shrink-0">{lead.assignedCounsellor.name[0]}</span>{lead.assignedCounsellor.name}</span>
+                  ? <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-bold flex items-center justify-center flex-shrink-0">{lead.assignedCounsellor.name[0]}</span>{lead.assignedCounsellor.name}</span>
                   : <span className="text-gray-400 font-normal">Unassigned</span>}
               />
               {lead.teacher && (
@@ -627,8 +631,8 @@ export default function LeadDetailClient({ id }: { id: string }) {
           {/* Follow-up */}
           <div className={cn("rounded-2xl border shadow-sm overflow-hidden", isOverdue ? "bg-red-50 border-red-200" : "bg-white border-gray-200")}>
             <div className={cn("px-4 py-3 border-b flex items-center justify-between", isOverdue ? "border-red-100" : "border-gray-100")}>
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Follow-up</span>
-              {isOverdue && <span className="text-[10px] font-bold uppercase tracking-wide bg-red-200 text-red-700 px-1.5 py-0.5 rounded-full">Overdue</span>}
+              <span className="text-xs font-semibold text-gray-400">Follow-up</span>
+              {isOverdue && <span className="text-[10px] font-bold bg-red-200 text-red-700 px-1.5 py-0.5 rounded-full">Overdue</span>}
             </div>
             <div className="px-4 py-3 space-y-2">
               {lead.nextFollowUpAt ? (
@@ -647,7 +651,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
               {lead.followUpNotes && (
                 <p className="text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-2 leading-relaxed">{lead.followUpNotes}</p>
               )}
-              <button onClick={() => setShowFollowUpDialog(true)} className="w-full text-xs text-blue-600 hover:text-blue-700 font-medium py-1 text-left flex items-center gap-1 mt-1">
+              <button onClick={() => setShowFollowUpDialog(true)} className="w-full text-xs text-indigo-600 hover:text-indigo-700 font-medium py-1 text-left flex items-center gap-1 mt-1">
                 <Calendar size={11} />{lead.nextFollowUpAt ? "Reschedule" : "Schedule follow-up"}
               </button>
             </div>
@@ -675,7 +679,7 @@ export default function LeadDetailClient({ id }: { id: string }) {
                     className={cn(
                       "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all",
                       editFields.leadType === t
-                        ? "bg-[#0E356B] text-white border-[#0E356B]"
+                        ? "bg-[#4F46E5] text-white border-[#4F46E5]"
                         : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
                     )}
                   >

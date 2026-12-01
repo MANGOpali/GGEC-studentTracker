@@ -49,7 +49,7 @@ interface CreatedLead {
 }
 
 const LEAD_TYPES = [
-  { value: "STUDY_ABROAD", label: "Study Abroad", icon: Globe, color: "text-blue-600", activeBg: "bg-blue-600", activeText: "text-white", hoverBg: "hover:bg-blue-50" },
+  { value: "STUDY_ABROAD", label: "Study Abroad", icon: Globe, color: "text-indigo-600", activeBg: "bg-indigo-600", activeText: "text-white", hoverBg: "hover:bg-indigo-50" },
   { value: "IELTS_CLASS",  label: "IELTS Class",  icon: BookOpen, color: "text-violet-600", activeBg: "bg-violet-600", activeText: "text-white", hoverBg: "hover:bg-violet-50" },
   { value: "PTE_CLASS",    label: "PTE Class",    icon: BookMarked, color: "text-orange-600", activeBg: "bg-orange-500", activeText: "text-white", hoverBg: "hover:bg-orange-50" },
   { value: "DATE_BOOKING", label: "Date Booking", icon: Calendar, color: "text-teal-600", activeBg: "bg-teal-600", activeText: "text-white", hoverBg: "hover:bg-teal-50" },
@@ -158,18 +158,18 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
 
   if (createdLead) {
     return (
-      <div className="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="max-w-md mx-auto bg-white rounded-[22px] overflow-hidden">
         <div className="bg-green-600 px-8 py-8 text-center">
           <CheckCircle className="w-12 h-12 text-white mx-auto mb-3" />
           <h2 className="text-xl font-bold text-white">Lead Created</h2>
           <p className="text-green-200 text-sm mt-1">{createdLead.leadId}</p>
         </div>
         <div className="px-6 py-5 space-y-2 text-sm">
-          <div className="flex justify-between py-2 border-b border-gray-100">
+          <div className="flex justify-between py-2 border-b border-[#F0F1F6]">
             <span className="text-gray-500">Student</span>
             <span className="font-medium text-gray-800">{createdLead.studentName}</span>
           </div>
-          <div className="flex justify-between py-2 border-b border-gray-100">
+          <div className="flex justify-between py-2 border-b border-[#F0F1F6]">
             <span className="text-gray-500">Phone</span>
             <span className="font-medium text-gray-800">{createdLead.phone}</span>
           </div>
@@ -195,7 +195,7 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
       <form onSubmit={handleSubmit((data) => submitLead(data, forceCreate))} className="space-y-4">
 
         {/* Lead Type Tabs */}
-        <div className="flex gap-2 p-1 bg-white rounded-xl border border-gray-200 shadow-sm w-fit">
+        <div className="flex gap-2 p-1 bg-white rounded-[22px] w-fit">
           {visibleTypes.map((t) => {
             const Icon = t.icon;
             const isActive = leadType === t.value;
@@ -219,7 +219,7 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
         </div>
 
         {/* Form Card */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
+        <div className="bg-white rounded-[22px]">
           {/* Thin colored top bar indicating lead type */}
           <div className={cn("h-1 rounded-t-2xl", activeType.activeBg)} />
 
@@ -317,7 +317,7 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
         </div>
 
         {/* Optional Fields */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-[22px] overflow-hidden">
           <button
             type="button"
             onClick={() => setShowOptional(!showOptional)}
@@ -331,7 +331,7 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
           </button>
 
           {showOptional && (
-            <div className="px-6 pb-6 space-y-4 border-t border-gray-100 pt-4">
+            <div className="px-6 pb-6 space-y-4 border-t border-[#F0F1F6] pt-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
@@ -425,8 +425,8 @@ export default function QuickLeadForm({ allowedTypes }: { allowedTypes?: string[
 
           {/* Enroll in class options */}
           {duplicate && (
-            <div className="border-t border-gray-100 pt-3 space-y-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Enroll existing student in a class</p>
+            <div className="border-t border-[#F0F1F6] pt-3 space-y-2">
+              <p className="text-xs font-semibold text-gray-500">Enroll existing student in a class</p>
               <div className="flex flex-col sm:flex-row gap-2">
                 {!duplicates.some((d) => d.leadType === "IELTS_CLASS") && (
                   <Button

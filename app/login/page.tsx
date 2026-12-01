@@ -1,18 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, LoginInput } from "@/lib/validations";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowRight, AlertCircle, Info } from "lucide-react";
+import LoginIllustration from "@/components/auth/LoginIllustration";
+import { cn } from "@/lib/utils";
+
+const ROLE_HOME: Record<string, string> = {
+  ADMIN: "/admin/dashboard",
+  COUNSELLOR: "/counsellor/dashboard",
+  TEACHER: "/teacher/dashboard",
+};
 
 export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -29,11 +36,7 @@ export default function LoginPage() {
       });
       const json = await res.json();
       if (!res.ok) { setError(json.error || "Login failed"); return; }
-      const role = json.user.role;
-      if (role === "ADMIN") window.location.href = "/admin/dashboard";
-      else if (role === "COUNSELLOR") window.location.href = "/counsellor/dashboard";
-      else if (role === "TEACHER") window.location.href = "/teacher/dashboard";
-      else window.location.href = "/reception/dashboard";
+      window.location.href = ROLE_HOME[json.user.role] ?? "/reception/dashboard";
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -41,121 +44,107 @@ export default function LoginPage() {
     }
   }
 
+  const field =
+    "w-full h-12 rounded-xl border border-transparent bg-[#f3f5fb] px-4 text-[15px] text-gray-900 placeholder:text-gray-400 outline-none transition-all " +
+    "hover:bg-[#eef1f9] focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10";
+
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel */}
-      <div className="hidden lg:flex flex-col justify-between w-[520px] flex-shrink-0 bg-gradient-to-br from-[#0a2347] via-[#0E356B] to-[#0d3a7a] p-12 relative overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white/5" />
-        <div className="absolute -bottom-32 -right-20 w-[28rem] h-[28rem] rounded-full bg-white/5" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-white/5" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full border border-white/5" />
+    <div className="min-h-screen bg-[radial-gradient(70rem_40rem_at_0%_0%,#e7e9ff_0%,transparent_60%),radial-gradient(60rem_40rem_at_100%_100%,#ffe4ec_0%,transparent_55%)] bg-[#f6f6fb] lg:flex lg:items-center lg:justify-center lg:p-8">
+      <div className="relative w-full lg:max-w-[1080px] lg:min-h-[620px] lg:rounded-[32px] lg:bg-white lg:shadow-[0_30px_80px_-20px_rgba(49,46,129,0.25)] lg:ring-1 lg:ring-black/[0.03] overflow-hidden lg:grid lg:grid-cols-[1fr_1.1fr]">
 
-        {/* Brand name top */}
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-              <span className="text-white font-black text-sm">GG</span>
-            </div>
-            <span className="text-white/70 text-sm font-medium tracking-widest uppercase">Est. 2010</span>
-          </div>
+        {/* Illustration: top banner on mobile, curved right panel on desktop */}
+        <LoginIllustration className="h-[38vh] min-h-[260px] lg:hidden" />
+        <div className="hidden lg:block lg:order-2 relative">
+          <LoginIllustration className="absolute inset-0 [clip-path:ellipse(92%_100%_at_100%_50%)]" />
         </div>
 
-        {/* Center content */}
-        <div className="relative z-10 space-y-5">
-          <div>
-            <p className="text-blue-300 text-xs font-semibold tracking-[0.25em] uppercase mb-3">Global Gate Educational Consultancy</p>
-            <h1 className="text-5xl font-black text-white leading-tight tracking-tight">
-              Jadibuti<span className="text-blue-400">.</span>
-            </h1>
-            <div className="w-12 h-1 bg-blue-400 rounded-full mt-4" />
-          </div>
-          <p className="text-blue-200 text-base leading-relaxed">
-            Manage leads, students, counselling, and classes — all in one place.
-          </p>
-          <div className="flex gap-6 pt-2">
-            <div>
-              <p className="text-2xl font-bold text-white">100%</p>
-              <p className="text-xs text-blue-300 mt-0.5">Data secure</p>
-            </div>
-            <div className="w-px bg-white/10" />
-            <div>
-              <p className="text-2xl font-bold text-white">4 Roles</p>
-              <p className="text-xs text-blue-300 mt-0.5">Admin · Counsellor · Reception · Teacher</p>
-            </div>
-          </div>
-        </div>
-
-        <p className="relative z-10 text-blue-400 text-xs">
-          © {new Date().getFullYear()} Global Gate Educational Consultancy Pvt. Ltd.
-        </p>
-      </div>
-
-      {/* Right panel */}
-      <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 p-6 sm:p-12">
-        <div className="w-full max-w-[400px]">
-
-          {/* Brand heading on right (visible always) */}
-          <div className="mb-10">
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#0E356B]/60 mb-1">Global Gate Educational Consultancy</p>
-            <h2 className="text-3xl font-black text-[#0E356B] tracking-tight leading-tight">
-              Jadibuti<span className="text-blue-400">.</span>
-            </h2>
-            <div className="w-8 h-0.5 bg-blue-400 rounded-full mt-2 mb-6" />
-            <p className="text-gray-500 text-sm">Sign in to your account to continue</p>
+        {/* Form */}
+        <div className="relative -mt-8 lg:mt-0 rounded-t-[28px] lg:rounded-none bg-white px-6 sm:px-10 lg:px-14 pt-8 pb-10 lg:py-12 flex flex-col">
+          <div className="w-full max-w-[380px] mx-auto lg:mx-0">
+            <Image src="/logo.png" alt="Global Gate Educational Consultancy" width={150} height={50} priority className="h-12 w-auto object-contain" />
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-gray-700 font-medium">Email address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@globalgate.edu"
-                autoComplete="email"
-                className="h-11 bg-white border-gray-200 focus:border-[#0E356B] focus:ring-[#0E356B]/10"
-                {...register("email")}
-              />
-              {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
-            </div>
+          <div className="flex-1 flex items-center">
+            <div className="w-full max-w-[380px] mx-auto lg:mx-0 py-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-gray-900">Sign in to your account</h1>
+              <p className="mt-2 text-[15px] text-gray-500">Welcome back — let&apos;s pick up where you left off.</p>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-gray-700 font-medium">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  className="h-11 bg-white border-gray-200 focus:border-[#0E356B] focus:ring-[#0E356B]/10 pr-10"
-                  {...register("password")}
-                />
+              <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
+                <div className="space-y-1.5">
+                  <label htmlFor="email" className="text-[13px] font-semibold text-gray-800">Email</label>
+                  <input
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    autoComplete="email"
+                    autoFocus
+                    className={cn(field, errors.email && "border-red-300 bg-red-50/40")}
+                    {...register("email")}
+                  />
+                  {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="password" className="text-[13px] font-semibold text-gray-800">Password</label>
+                    <button type="button" onClick={() => setForgot((v) => !v)} className="text-[13px] font-medium text-indigo-600 hover:text-indigo-700">
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
+                      className={cn(field, "pr-12", errors.password && "border-red-300 bg-red-50/40")}
+                      {...register("password")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 transition-colors"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
+                  {forgot && (
+                    <p className="flex items-start gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700 animate-in fade-in duration-200">
+                      <Info size={14} className="mt-px flex-shrink-0" />
+                      Ask your admin to reset it from the Users page.
+                    </p>
+                  )}
+                </div>
+
+                {error && (
+                  <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-100 bg-red-50 px-3.5 py-3 text-sm text-red-700 animate-in fade-in duration-200">
+                    <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
                 <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  type="submit"
+                  disabled={loading}
+                  className="group w-full h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-[15px] font-semibold shadow-[0_10px_30px_-10px_rgba(79,70,229,0.7)] hover:brightness-110 active:scale-[0.99] disabled:opacity-70 transition-all flex items-center justify-center gap-2"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {loading ? (
+                    <><Loader2 size={17} className="animate-spin" />Signing in…</>
+                  ) : (
+                    <>Sign in<ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" /></>
+                  )}
                 </button>
-              </div>
-              {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
+              </form>
+
+              <p className="mt-6 text-[13px] text-gray-500">
+                New staff member? <span className="font-medium text-indigo-600">Ask your admin for an account.</span>
+              </p>
             </div>
+          </div>
 
-            {error && (
-              <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-4 py-3 text-sm flex items-start gap-2">
-                <span className="mt-0.5">⚠</span>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full h-11 bg-[#0E356B] hover:bg-[#0a2a56] text-white font-semibold text-sm rounded-lg transition-all shadow-sm mt-2"
-            >
-              {loading ? <><Loader2 size={16} className="mr-2 animate-spin" />Signing in...</> : "Sign In"}
-            </Button>
-          </form>
-
-          <p className="text-center text-xs text-gray-400 mt-8">LeadFlow CRM &mdash; Internal Portal</p>
+          <p className="w-full max-w-[380px] mx-auto lg:mx-0 text-xs text-gray-400">© {new Date().getFullYear()} Global Gate Educational Consultancy Pvt. Ltd.</p>
         </div>
       </div>
     </div>

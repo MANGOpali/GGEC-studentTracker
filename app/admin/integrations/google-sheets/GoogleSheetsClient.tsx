@@ -43,7 +43,7 @@ export default function GoogleSheetsClient() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Google Sheets Integration</h1>
+      <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B] mb-6">Google Sheets Integration</h1>
 
       <div className="max-w-2xl space-y-4">
         <Card>
@@ -82,7 +82,7 @@ export default function GoogleSheetsClient() {
             </p>
 
             {syncResult && (
-              <div className="bg-blue-50 text-blue-700 rounded-lg p-3 text-sm">
+              <div className="bg-indigo-50 text-indigo-700 rounded-lg p-3 text-sm">
                 Processed {syncResult.total} leads: {syncResult.synced} synced, {syncResult.failed} still failed.
               </div>
             )}

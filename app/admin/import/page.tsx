@@ -57,14 +57,14 @@ export default function ImportPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Import Students</h1>
+        <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Import Students</h1>
         <p className="text-sm text-gray-500 mt-0.5">Upload a CSV file to bulk-import existing student records</p>
       </div>
 
       {/* Step 1 - Download template */}
       <div className="bg-white rounded-xl border p-5">
         <div className="flex items-start gap-4">
-          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center flex-shrink-0">1</div>
+          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center justify-center flex-shrink-0">1</div>
           <div className="flex-1">
             <p className="font-medium text-gray-900">Download the template</p>
             <p className="text-sm text-gray-500 mt-0.5 mb-3">Fill in your student data using the provided CSV template. Do not change the column headers.</p>
@@ -103,11 +103,11 @@ export default function ImportPage() {
       {/* Step 2 - Upload */}
       <div className="bg-white rounded-xl border p-5">
         <div className="flex items-start gap-4">
-          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center flex-shrink-0">2</div>
+          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center justify-center flex-shrink-0">2</div>
           <div className="flex-1">
             <p className="font-medium text-gray-900">Upload your filled CSV</p>
             <div
-              className="mt-3 border-2 border-dashed border-gray-200 rounded-xl p-8 text-center hover:border-blue-400 hover:bg-blue-50 transition-colors cursor-pointer"
+              className="mt-3 border-2 border-dashed border-gray-200 rounded-xl p-8 text-center hover:border-indigo-400 hover:bg-indigo-50 transition-colors cursor-pointer"
               onClick={() => inputRef.current?.click()}
               onDrop={onDrop}
               onDragOver={(e) => e.preventDefault()}
@@ -120,7 +120,7 @@ export default function ImportPage() {
                 </div>
               ) : (
                 <div>
-                  <p className="text-sm text-gray-500">Drag & drop your CSV here, or <span className="text-blue-600 font-medium">browse</span></p>
+                  <p className="text-sm text-gray-500">Drag & drop your CSV here, or <span className="text-indigo-600 font-medium">browse</span></p>
                   <p className="text-xs text-gray-400 mt-0.5">.csv files only</p>
                 </div>
               )}

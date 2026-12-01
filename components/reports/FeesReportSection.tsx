@@ -83,7 +83,7 @@ function SummaryCard({ icon: Icon, label, value, sub, color }: {
   icon: React.ElementType; label: string; value: string; sub?: string; color: string;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex items-center gap-4">
+    <div className="bg-white rounded-[22px] p-5 flex items-center gap-4">
       <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${color}`}>
         <Icon size={20} />
       </div>
@@ -157,7 +157,7 @@ export default function FeesReportSection() {
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard icon={Users}        label="Total Students"   value={String(summary.totalStudents)}   color="bg-indigo-100 text-indigo-600" />
-          <SummaryCard icon={DollarSign}   label="Students with Fee" value={String(summary.studentsWithFee)} color="bg-blue-100 text-blue-600" />
+          <SummaryCard icon={DollarSign}   label="Students with Fee" value={String(summary.studentsWithFee)} color="bg-indigo-100 text-indigo-600" />
           <SummaryCard icon={TrendingDown} label={revenueLabel}     value={fmt(summary.totalRevenue)}      sub={revenueSub} color="bg-green-100 text-green-600" />
           <SummaryCard icon={AlertCircle}  label="Outstanding"      value={fmt(summary.totalOutstanding)}  sub="total balance due" color="bg-red-100 text-red-600" />
         </div>
@@ -222,8 +222,8 @@ export default function FeesReportSection() {
       </div>
 
       {/* Monthly Revenue */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+      <div className="bg-white rounded-[22px] overflow-hidden">
+        <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center gap-2">
           <Calendar size={16} className="text-gray-400" />
           <h3 className="font-semibold text-gray-900 text-sm">Monthly Revenue</h3>
           <span className="text-xs text-gray-400">{summary.hasRange ? "within selected range" : "all time"}</span>
@@ -233,7 +233,7 @@ export default function FeesReportSection() {
         ) : monthly.length === 0 ? (
           <div className="text-center py-10 text-gray-400 text-sm">No payments in the selected range</div>
         ) : (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-[#F0F1F6]">
             {monthly.map((m) => {
               const open = expandedMonths.has(m.month);
               return (
@@ -260,7 +260,7 @@ export default function FeesReportSection() {
                       ) : (
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="text-xs text-gray-400 uppercase tracking-wider">
+                            <tr className="text-xs text-gray-400">
                               <th className="text-left py-2 font-semibold">Student</th>
                               <th className="text-left py-2 font-semibold">Date</th>
                               <th className="text-right py-2 font-semibold">Amount</th>
@@ -270,9 +270,9 @@ export default function FeesReportSection() {
                           </thead>
                           <tbody>
                             {m.payers.map((p, i) => (
-                              <tr key={`${p.leadId}-${i}`} className="border-t border-gray-100">
+                              <tr key={`${p.leadId}-${i}`} className="border-t border-[#F0F1F6]">
                                 <td className="py-1.5">
-                                  <Link href={`/leads/${p.leadId}`} className="text-gray-800 hover:text-blue-600 font-medium">
+                                  <Link href={`/leads/${p.leadId}`} className="text-gray-800 hover:text-indigo-600 font-medium">
                                     {p.studentName}
                                   </Link>
                                 </td>
@@ -299,7 +299,7 @@ export default function FeesReportSection() {
       </div>
 
       {/* Students table */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[22px] overflow-hidden">
         {isLoading ? (
           <div className="p-6 space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>
         ) : records.length === 0 ? (
@@ -308,19 +308,19 @@ export default function FeesReportSection() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50">
+                <tr className="border-b border-[#F0F1F6] bg-gray-50">
                   {["Student", "Lead ID", "Class", "Status", "Total Fee", "Discount", "Net Fee", "Paid", summary.hasRange ? "Paid in Range" : null, "Balance", "Payment"].filter(Boolean).map((h) => (
-                    <th key={h as string} className={`px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider ${["Student", "Lead ID", "Class", "Status", "Payment"].includes(h as string) ? "text-left" : "text-right"}`}>
+                    <th key={h as string} className={`px-4 py-3 text-xs font-semibold text-gray-400 ${["Student", "Lead ID", "Class", "Status", "Payment"].includes(h as string) ? "text-left" : "text-right"}`}>
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {records.map((r) => (
                   <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
                     <td className="px-4 py-3">
-                      <Link href={`/leads/${r.id}`} className="font-semibold text-gray-900 hover:text-blue-600 transition-colors">
+                      <Link href={`/leads/${r.id}`} className="font-semibold text-gray-900 hover:text-indigo-600 transition-colors">
                         {r.studentName}
                       </Link>
                     </td>

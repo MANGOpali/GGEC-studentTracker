@@ -15,7 +15,7 @@ import AttendanceHistoryClient from "@/components/attendance/AttendanceHistoryCl
 export default function AttendancePage({ stickyTop }: { stickyTop?: string }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-gray-900">Attendance</h1>
+      <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Attendance</h1>
       <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
         <AttendanceTabs stickyTop={stickyTop} />
       </Suspense>

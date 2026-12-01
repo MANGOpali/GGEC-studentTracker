@@ -124,28 +124,28 @@ export default function CredentialsSection({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-[22px] overflow-hidden">
       {/* Header */}
-      <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-amber-50 flex items-center justify-center">
             <KeyRound size={13} className="text-amber-600" />
           </div>
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Portal Credentials</span>
+          <span className="text-xs font-semibold text-gray-400">Portal Credentials</span>
           {credentials.length > 0 && (
             <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{credentials.length}</span>
           )}
         </div>
         {canEdit && (
           <button onClick={openAdd}
-            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium">
+            className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 font-medium">
             <Plus size={13} /> Add
           </button>
         )}
       </div>
 
       {/* Body */}
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-[#F0F1F6]">
         {isLoading ? (
           <div className="px-5 py-6 text-center text-sm text-gray-400">Loading…</div>
         ) : credentials.length === 0 ? (
@@ -154,7 +154,7 @@ export default function CredentialsSection({
             <p className="text-sm text-gray-400">No credentials saved yet</p>
             {canEdit && (
               <button onClick={openAdd}
-                className="mt-3 text-xs text-blue-600 hover:underline font-medium">
+                className="mt-3 text-xs text-indigo-600 hover:underline font-medium">
                 Add first credential
               </button>
             )}
@@ -201,7 +201,7 @@ export default function CredentialsSection({
                   {canEdit && (
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <button onClick={() => openEdit(c)}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                        className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                         <Pencil size={12} />
                       </button>
                       <button onClick={() => setDeleteTarget(c)}

@@ -113,7 +113,7 @@ export default function ShiftsClient() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Shifts</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Shifts</h1>
           <p className="text-sm text-gray-500 mt-0.5">{shifts.length} shift{shifts.length !== 1 ? "s" : ""}</p>
         </div>
         <div className="flex gap-2">
@@ -144,7 +144,7 @@ export default function ShiftsClient() {
                   {shift.branch && <p className="text-xs text-gray-400 mt-0.5">{shift.branch.name}</p>}
                 </div>
                 <div className="flex gap-1">
-                  <button onClick={() => openEdit(shift)} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                  <button onClick={() => openEdit(shift)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                     <Pencil size={13} />
                   </button>
                   <button
@@ -158,13 +158,13 @@ export default function ShiftsClient() {
               </div>
 
               <div className="flex items-center gap-2 text-sm text-gray-700">
-                <Clock size={14} className="text-blue-500 flex-shrink-0" />
+                <Clock size={14} className="text-indigo-500 flex-shrink-0" />
                 <span className="font-medium">{shift.startTime} – {shift.endTime}</span>
               </div>
 
               <div className="flex flex-wrap gap-1">
                 {ALL_DAYS.map((d) => (
-                  <span key={d} className={cn("px-2 py-0.5 rounded text-[11px] font-medium", shift.days.includes(d) ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-300")}>
+                  <span key={d} className={cn("px-2 py-0.5 rounded text-[11px] font-medium", shift.days.includes(d) ? "bg-indigo-100 text-indigo-700" : "bg-gray-100 text-gray-300")}>
                     {DAY_LABELS[d]}
                   </span>
                 ))}
@@ -210,7 +210,7 @@ export default function ShiftsClient() {
                     onClick={() => toggleDay(d)}
                     className={cn(
                       "px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors",
-                      form.days.includes(d) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-200 hover:border-blue-300"
+                      form.days.includes(d) ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-200 hover:border-indigo-300"
                     )}
                   >
                     {DAY_LABELS[d]}

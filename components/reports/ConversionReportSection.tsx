@@ -50,7 +50,7 @@ function ConversionTable({ rows, nameLabel, showTouch }: { rows: Row[]; nameLabe
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-100 text-xs text-gray-400 uppercase tracking-wider">
+          <tr className="border-b border-[#F0F1F6] text-xs text-gray-400">
             <th className="text-left font-semibold px-5 py-2">{nameLabel}</th>
             <th className="text-right font-semibold px-3 py-2">Leads</th>
             <th className="text-right font-semibold px-3 py-2">Contacted</th>
@@ -60,7 +60,7 @@ function ConversionTable({ rows, nameLabel, showTouch }: { rows: Row[]; nameLabe
             {showTouch && <th className="text-right font-semibold px-5 py-2" title="Average time from lead created to first call or status change">First touch</th>}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50">
+        <tbody className="divide-y divide-[#F0F1F6]">
           {rows.map((r) => (
             <tr key={r.key ?? "none"} className="hover:bg-gray-50">
               <td className={cn("px-5 py-2.5 font-medium", r.key ? "text-gray-800" : "text-orange-600")}>{r.name}</td>
@@ -113,10 +113,10 @@ export default function ConversionReportSection() {
         ))}
       </div>
 
-      <Card className="shadow-sm border-gray-100 rounded-2xl">
+      <Card className="rounded-[22px]">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base text-gray-800">Last 8 weeks — new leads vs won</CardTitle>
-          <button onClick={() => setShowTable(!showTable)} className="text-xs text-blue-600 hover:underline">
+          <button onClick={() => setShowTable(!showTable)} className="text-xs text-indigo-600 hover:underline">
             {showTable ? "Show chart" : "Show table"}
           </button>
         </CardHeader>
@@ -126,13 +126,13 @@ export default function ConversionReportSection() {
           ) : showTable ? (
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-gray-400 uppercase tracking-wider border-b border-gray-100">
+                <tr className="text-xs text-gray-400 border-b border-[#F0F1F6]">
                   <th className="text-left font-semibold py-2">Week of</th>
                   <th className="text-right font-semibold py-2">New leads</th>
                   <th className="text-right font-semibold py-2">Won</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {weekly.map((w) => (
                   <tr key={w.week}>
                     <td className="py-1.5 text-gray-700">{w.label}</td>
@@ -162,14 +162,14 @@ export default function ConversionReportSection() {
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm border-gray-100 rounded-2xl">
+      <Card className="rounded-[22px]">
         <CardHeader><CardTitle className="text-base text-gray-800">By source — where do enrolments come from?</CardTitle></CardHeader>
         <CardContent className="p-0">
           {isLoading && !data ? <div className="p-6"><Skeleton className="h-40" /></div> : <ConversionTable rows={data?.bySource ?? []} nameLabel="Source" />}
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm border-gray-100 rounded-2xl">
+      <Card className="rounded-[22px]">
         <CardHeader>
           <CardTitle className="text-base text-gray-800">Counsellor scorecard (study abroad)</CardTitle>
           <p className="text-xs text-gray-400">First touch = average time from a lead arriving to its first logged call or status change.</p>

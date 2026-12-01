@@ -104,7 +104,7 @@ export default function FeesClient() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Fees</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Fees</h1>
           <p className="text-sm text-gray-500 mt-0.5">Daily collections and outstanding dues</p>
         </div>
       </div>
@@ -115,12 +115,12 @@ export default function FeesClient() {
           Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)
         ) : (
           <>
-            <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <div className="bg-white rounded-[22px] p-4">
               <p className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Receipt size={13} />Collected {date === today ? "today" : formatDate(date)}</p>
               <p className="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{npr(day?.total ?? 0)}</p>
               <p className="text-xs text-gray-400">{day?.count ?? 0} payment{day?.count === 1 ? "" : "s"}</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <div className="bg-white rounded-[22px] p-4">
               <p className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Wallet size={13} />Outstanding</p>
               <p className="text-2xl font-bold text-gray-900 mt-1 tabular-nums">{npr(totals?.outstanding ?? 0)}</p>
               <p className="text-xs text-gray-400">{totals?.studentsWithDues ?? 0} students with dues</p>
@@ -138,8 +138,8 @@ export default function FeesClient() {
       </div>
 
       {/* Day closing */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-sm print:border-0 print:shadow-none">
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-gray-100">
+      <section className="bg-white rounded-[22px] print:border-0 print:shadow-none">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-[#F0F1F6]">
           <h2 className="font-semibold text-gray-900 mr-auto">
             Day closing <span className="hidden print:inline">— {formatDate(date)}</span>
           </h2>
@@ -161,7 +161,7 @@ export default function FeesClient() {
         </div>
 
         {/* By method */}
-        <div className="flex flex-wrap gap-2 px-4 py-3 border-b border-gray-100">
+        <div className="flex flex-wrap gap-2 px-4 py-3 border-b border-[#F0F1F6]">
           <span className="text-sm font-semibold text-gray-900 mr-2 tabular-nums">Total {npr(day?.total ?? 0)}</span>
           {(day?.byMethod ?? []).map((m) => (
             <span key={m.method} className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full tabular-nums">
@@ -178,7 +178,7 @@ export default function FeesClient() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
+                <tr className="text-left text-[11px] text-gray-400 border-b border-[#F0F1F6]">
                   <th className="px-4 py-2 font-medium">Receipt</th>
                   <th className="px-4 py-2 font-medium">Time</th>
                   <th className="px-4 py-2 font-medium">Student</th>
@@ -187,15 +187,15 @@ export default function FeesClient() {
                   <th className="px-4 py-2 font-medium">Recorded by</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {day.payments.map((p) => (
                   <tr key={p.id}>
                     <td className="px-4 py-2">
-                      <Link href={`/receipts/${p.id}`} target="_blank" className="font-mono text-xs text-blue-600 hover:underline">#{p.receiptNo}</Link>
+                      <Link href={`/receipts/${p.id}`} target="_blank" className="font-mono text-xs text-indigo-600 hover:underline">#{p.receiptNo}</Link>
                     </td>
                     <td className="px-4 py-2 text-gray-500 whitespace-nowrap">{time(p.paidAt)}</td>
                     <td className="px-4 py-2">
-                      <Link href={`/leads/${p.leadDbId}#fees`} className="text-gray-900 hover:text-blue-700">{p.studentName}</Link>
+                      <Link href={`/leads/${p.leadDbId}#fees`} className="text-gray-900 hover:text-indigo-700">{p.studentName}</Link>
                     </td>
                     <td className="px-4 py-2 text-gray-600 whitespace-nowrap">
                       {METHOD_LABEL[p.method] ?? p.method}{p.reference ? <span className="text-gray-400"> · {p.reference}</span> : null}
@@ -211,8 +211,8 @@ export default function FeesClient() {
       </section>
 
       {/* Dues */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-sm print:hidden">
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-gray-100">
+      <section className="bg-white rounded-[22px] print:hidden">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-[#F0F1F6]">
           <div className="flex gap-1 overflow-x-auto mr-auto">
             {DUE_TABS.map((t) => (
               <button
@@ -239,12 +239,12 @@ export default function FeesClient() {
         ) : shown.length === 0 ? (
           <p className="px-4 py-10 text-sm text-gray-400 text-center">No students match.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-[#F0F1F6]">
             {shown.map((d) => (
               <li key={d.id} className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <Link href={`/leads/${d.id}#fees`} className="font-semibold text-sm text-gray-900 hover:text-blue-700">{d.studentName}</Link>
+                    <Link href={`/leads/${d.id}#fees`} className="font-semibold text-sm text-gray-900 hover:text-indigo-700">{d.studentName}</Link>
                     <span className="text-[10px] font-mono text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{d.leadId}</span>
                     <span className="text-[10px] text-gray-500">{LEAD_TYPE_LABELS[d.leadType] ?? d.leadType}</span>
                   </div>
@@ -279,7 +279,7 @@ export default function FeesClient() {
           </ul>
         )}
 
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[#F0F1F6] bg-gray-50/50 rounded-b-2xl">
           <span className="text-xs text-gray-500">
             {filtered.length === 0 ? "0" : `${(page - 1) * PAGE + 1}–${Math.min(page * PAGE, filtered.length)}`} of {filtered.length}
           </span>

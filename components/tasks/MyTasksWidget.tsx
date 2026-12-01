@@ -159,7 +159,7 @@ export default function MyTasksWidget() {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+      <div className="bg-white rounded-[22px] p-5">
         <div className="h-4 bg-gray-100 rounded w-24 mb-4 animate-pulse" />
         <div className="space-y-3">
           {[1, 2].map((i) => <div key={i} className="h-12 bg-gray-50 rounded-lg animate-pulse" />)}
@@ -177,7 +177,7 @@ export default function MyTasksWidget() {
     <div className="space-y-4">
       {/* My Tasks (assigned to me) */}
       {tasks.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-[22px] overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center">
               <CheckSquare size={13} className="text-indigo-500" />
@@ -195,7 +195,7 @@ export default function MyTasksWidget() {
 
       {/* Tasks I assigned out (admin/counsellor only) */}
       {assignedOut.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-[22px] overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-violet-50 flex items-center justify-center">
               <CheckSquare size={13} className="text-violet-500" />

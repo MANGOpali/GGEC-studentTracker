@@ -76,7 +76,7 @@ type Props = {
 const COURSE_LEVELS = ["UG", "PG", "Foundation", "Diploma", "Certificate", "Other"];
 
 const LEVEL_COLORS: Record<string, string> = {
-  UG:          "bg-blue-50 text-blue-700 border-blue-200",
+  UG:          "bg-indigo-50 text-indigo-700 border-indigo-200",
   PG:          "bg-purple-50 text-purple-700 border-purple-200",
   Foundation:  "bg-amber-50 text-amber-700 border-amber-200",
   Diploma:     "bg-teal-50 text-teal-700 border-teal-200",
@@ -118,14 +118,14 @@ export default function ResourcesClient({ isAdmin = false, counsellors = [] }: P
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Resources</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Resources</h1>
           <p className="text-sm text-gray-500 mt-0.5">University database and personal notes</p>
         </div>
         {isAdmin && counsellors.length > 0 && (
           <select
             value={filterCounsellorId}
             onChange={(e) => setFilterCounsellorId(e.target.value)}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="">All Counsellors</option>
             {counsellors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -137,19 +137,19 @@ export default function ResourcesClient({ isAdmin = false, counsellors = [] }: P
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
         <button
           onClick={() => setActiveTab("universities")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "universities" ? "bg-white shadow-sm text-blue-600" : "text-gray-500 hover:text-gray-800"}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "universities" ? "bg-white shadow-sm text-indigo-600" : "text-gray-500 hover:text-gray-800"}`}
         >
           <GraduationCap size={16} />
           Universities
-          {uniData && <span className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0.5 rounded-full">{uniData.length}</span>}
+          {uniData && <span className="bg-indigo-100 text-indigo-700 text-xs px-1.5 py-0.5 rounded-full">{uniData.length}</span>}
         </button>
         <button
           onClick={() => setActiveTab("notes")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "notes" ? "bg-white shadow-sm text-blue-600" : "text-gray-500 hover:text-gray-800"}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "notes" ? "bg-white shadow-sm text-indigo-600" : "text-gray-500 hover:text-gray-800"}`}
         >
           <StickyNote size={16} />
           {isAdmin ? "Notes" : "My Notes"}
-          {notesData && <span className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0.5 rounded-full">{notesData.length}</span>}
+          {notesData && <span className="bg-indigo-100 text-indigo-700 text-xs px-1.5 py-0.5 rounded-full">{notesData.length}</span>}
         </button>
       </div>
 
@@ -285,12 +285,12 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search universities or course names..." className="pl-9" />
         </div>
         <select value={filterCountry} onChange={(e) => setFilterCountry(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[140px]">
+          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[140px]">
           <option value="">All Countries</option>
           {allCountries.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[130px]">
+          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[130px]">
           <option value="">All Levels</option>
           {allLevels.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
@@ -308,7 +308,7 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
         <div className="flex items-center gap-3">
           {hasFilters && (
             <button onClick={() => { setSearch(""); setFilterCountry(""); setFilterLevel(""); }}
-              className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+              className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
               <X size={11} /> Clear filters
             </button>
           )}
@@ -334,12 +334,12 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
           {grouped.map(([country, items]) => {
             const isCollapsed = collapsedCountries.has(country);
             return (
-              <div key={country} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+              <div key={country} className="bg-white rounded-[22px] overflow-hidden">
                 {/* Country header */}
                 <button onClick={() => toggleCountry(country)}
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left">
                   {isCollapsed ? <ChevronRight size={15} className="text-gray-400 shrink-0" /> : <ChevronDown size={15} className="text-gray-400 shrink-0" />}
-                  <Globe size={14} className="text-blue-500 shrink-0" />
+                  <Globe size={14} className="text-indigo-500 shrink-0" />
                   <span className="font-semibold text-gray-800 text-sm flex-1">{country}</span>
                   <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full shrink-0">
                     {items.length} {items.length === 1 ? "university" : "universities"}
@@ -347,7 +347,7 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
                 </button>
 
                 {!isCollapsed && (
-                  <div className="border-t border-gray-100 divide-y divide-gray-100">
+                  <div className="border-t border-[#F0F1F6] divide-y divide-[#F0F1F6]">
                     {items.map((u) => {
                       const fee = feeLabel(u);
                       const isExpanded = expandedUnis.has(u.id);
@@ -377,17 +377,17 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
                             <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                               {u.website && (
                                 <a href={u.website} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Visit website">
+                                  className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Visit website">
                                   <ExternalLink size={13} />
                                 </a>
                               )}
                               {u.flyer && (
                                 <a href={u.flyer} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Download flyer">
+                                  className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Download flyer">
                                   <Download size={13} />
                                 </a>
                               )}
-                              <button onClick={() => openEdit(u)} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                              <button onClick={() => openEdit(u)} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                                 <Pencil size={13} />
                               </button>
                               <button onClick={() => setDeleteTarget(u)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
@@ -399,7 +399,7 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
 
                           {/* Expanded detail */}
                           {isExpanded && (
-                            <div className="bg-slate-50 border-t border-gray-100 px-6 py-4 space-y-4">
+                            <div className="bg-slate-50 border-t border-[#F0F1F6] px-6 py-4 space-y-4">
                               <div className={cn("grid gap-4", hasRequirements ? "lg:grid-cols-2" : "grid-cols-1")}>
 
                                 {/* Courses panel */}
@@ -414,13 +414,13 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
                                 <div className="flex items-center gap-3">
                                   {u.website && (
                                     <a href={u.website} target="_blank" rel="noopener noreferrer"
-                                      className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                                      className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
                                       <ExternalLink size={11} /> Website
                                     </a>
                                   )}
                                   {u.flyer && (
                                     <a href={u.flyer} target="_blank" rel="noopener noreferrer"
-                                      className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                                      className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
                                       <Download size={11} /> Download Flyer
                                     </a>
                                   )}
@@ -428,7 +428,7 @@ function UniversitiesTab({ universities, loading, isAdmin, onMutate }: {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <button onClick={() => openEdit(u)}
-                                    className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-600 px-2.5 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
+                                    className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors">
                                     <Pencil size={12} /> Edit
                                   </button>
                                   <button onClick={() => setDeleteTarget(u)}
@@ -490,10 +490,10 @@ function CoursePanel({ courses }: {
   const visible = activeLevel === "All" ? courses : courses.filter((c) => c.courseLevel === activeLevel);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#F0F1F6]">
         <div className="flex items-center gap-2">
-          <BookOpen size={14} className="text-blue-500" />
+          <BookOpen size={14} className="text-indigo-500" />
           <span className="text-sm font-semibold text-gray-800">Courses</span>
           <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{courses.length}</span>
         </div>
@@ -502,7 +502,7 @@ function CoursePanel({ courses }: {
           {levels.map((l) => (
             <button key={l} onClick={() => setActiveLevel(l)}
               className={cn("text-xs px-2 py-1 rounded-md transition-colors",
-                activeLevel === l ? "bg-blue-600 text-white" : "text-gray-500 hover:bg-gray-100")}>
+                activeLevel === l ? "bg-indigo-600 text-white" : "text-gray-500 hover:bg-gray-100")}>
               {l}
             </button>
           ))}
@@ -512,7 +512,7 @@ function CoursePanel({ courses }: {
       {visible.length === 0 ? (
         <p className="text-xs text-gray-400 text-center py-6">No courses listed</p>
       ) : (
-        <div className="divide-y divide-gray-50 max-h-64 overflow-y-auto">
+        <div className="divide-y divide-[#F0F1F6] max-h-64 overflow-y-auto">
           {visible.map((c) => (
             <div key={c.id} className="flex items-start gap-3 px-4 py-2.5">
               <span className={cn("text-xs px-1.5 py-0.5 rounded border shrink-0 mt-0.5", levelColor(c.courseLevel))}>
@@ -538,15 +538,15 @@ function CoursePanel({ courses }: {
 
 function RequirementsPanel({ university: u }: { university: University }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-100">
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#F0F1F6]">
         <AlertCircle size={14} className="text-amber-500" />
         <span className="text-sm font-semibold text-gray-800">Entry Requirements</span>
       </div>
-      <div className="grid grid-cols-2 divide-x divide-gray-100">
+      <div className="grid grid-cols-2 divide-x divide-[#F0F1F6]">
         {/* UG */}
         <div className="px-4 py-3 space-y-3">
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Undergraduate</p>
+          <p className="text-xs font-semibold text-indigo-600">Undergraduate</p>
           {u.academicCriteriaUG && (
             <div>
               <p className="text-xs font-medium text-gray-500 mb-1">Academic</p>
@@ -571,7 +571,7 @@ function RequirementsPanel({ university: u }: { university: University }) {
         </div>
         {/* PG */}
         <div className="px-4 py-3 space-y-3">
-          <p className="text-xs font-semibold text-purple-600 uppercase tracking-wide">Postgraduate</p>
+          <p className="text-xs font-semibold text-purple-600">Postgraduate</p>
           {u.academicCriteriaPG && (
             <div>
               <p className="text-xs font-medium text-gray-500 mb-1">Academic</p>
@@ -688,7 +688,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
           {tabs.map((t) => (
             <button key={t.key} onClick={() => setDialogTab(t.key)}
               className={cn("px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px",
-                dialogTab === t.key ? "border-blue-600 text-blue-600" : "border-transparent text-gray-500 hover:text-gray-800")}>
+                dialogTab === t.key ? "border-indigo-600 text-indigo-600" : "border-transparent text-gray-500 hover:text-gray-800")}>
               {t.label}
             </button>
           ))}
@@ -729,7 +729,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
                   <div>
                     <Label>Currency</Label>
                     <select {...form.register("currency")}
-                      className="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                      className="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                       {["USD", "AUD", "GBP", "CAD", "EUR", "NZD", "NPR"].map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
@@ -756,7 +756,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
               <>
                 {/* Add course row */}
                 <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-                  <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Add Course</p>
+                  <p className="text-xs font-semibold text-gray-600">Add Course</p>
                   <Input
                     value={courseForm.courseName}
                     onChange={(e) => setCourseForm((p) => ({ ...p, courseName: e.target.value }))}
@@ -767,7 +767,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
                     <div>
                       <Label className="text-xs">Level</Label>
                       <select value={courseForm.courseLevel} onChange={(e) => setCourseForm((p) => ({ ...p, courseLevel: e.target.value }))}
-                        className="mt-1 w-full border border-gray-200 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        className="mt-1 w-full border border-gray-200 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         {COURSE_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
                       </select>
                     </div>
@@ -791,7 +791,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
                 {pendingCourses.length === 0 ? (
                   <p className="text-sm text-gray-400 text-center py-4">No courses added yet</p>
                 ) : (
-                  <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                  <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-[#F0F1F6]">
                     <div className="grid grid-cols-[1fr_80px_110px_100px_32px] gap-2 px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">
                       <span>Course Name</span><span>Level</span><span>Intake</span><span>Campus</span><span />
                     </div>
@@ -816,8 +816,8 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
             {dialogTab === "requirements" && (
               <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                 <div className="col-span-2 grid grid-cols-2 gap-x-6">
-                  <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide pb-1 border-b border-blue-100">Undergraduate</p>
-                  <p className="text-xs font-semibold text-purple-600 uppercase tracking-wide pb-1 border-b border-purple-100">Postgraduate</p>
+                  <p className="text-xs font-semibold text-indigo-600 pb-1 border-b border-indigo-100">Undergraduate</p>
+                  <p className="text-xs font-semibold text-purple-600 pb-1 border-b border-purple-100">Postgraduate</p>
                 </div>
                 <div>
                   <Label>Academic Criteria</Label>
@@ -847,7 +847,7 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
             )}
           </div>
 
-          <div className="border-t border-gray-100 px-6 py-4 flex justify-between items-center bg-white">
+          <div className="border-t border-[#F0F1F6] px-6 py-4 flex justify-between items-center bg-white">
             <div className="flex gap-2">
               {dialogTab !== "basic" && (
                 <Button type="button" variant="ghost" size="sm"
@@ -878,13 +878,13 @@ function UniversityDialog({ open, onClose, editing, onSaved }: {
 // ─── Notes Tab ────────────────────────────────────────────────────────────────
 
 const BORDER_COLORS = [
-  "border-l-purple-400", "border-l-blue-400", "border-l-teal-400",
+  "border-l-purple-400", "border-l-indigo-400", "border-l-teal-400",
   "border-l-orange-400", "border-l-pink-400", "border-l-green-400",
 ];
 
 const TAG_CHIP_COLORS = [
   "bg-purple-50 text-purple-700 border-purple-200",
-  "bg-blue-50 text-blue-700 border-blue-200",
+  "bg-indigo-50 text-indigo-700 border-indigo-200",
   "bg-teal-50 text-teal-700 border-teal-200",
   "bg-orange-50 text-orange-700 border-orange-200",
   "bg-pink-50 text-pink-700 border-pink-200",
@@ -970,7 +970,7 @@ function NotesTab({ notes, loading, isAdmin, onMutate }: {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search notes by title, content or tag..." className="pl-9" />
         </div>
         <select value={filterTag} onChange={(e) => setFilterTag(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
+          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[150px]">
           <option value="">All Tags</option>
           {allTags.map((t) => <option key={t} value={t}>#{t}</option>)}
         </select>
@@ -980,7 +980,7 @@ function NotesTab({ notes, loading, isAdmin, onMutate }: {
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500">{filtered.length} of {notes.length} {notes.length === 1 ? "note" : "notes"}</p>
         {(search || filterTag) && (
-          <button onClick={() => { setSearch(""); setFilterTag(""); }} className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+          <button onClick={() => { setSearch(""); setFilterTag(""); }} className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
             <X size={11} /> Clear filters
           </button>
         )}
@@ -995,7 +995,7 @@ function NotesTab({ notes, loading, isAdmin, onMutate }: {
           {notes.length === 0 && <p className="text-sm mt-1">Jot down important information, strategies, or reminders.</p>}
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+        <div className="bg-white rounded-[22px] overflow-hidden divide-y divide-[#F0F1F6]">
           {filtered.map((n) => {
             const isExpanded = expandedIds.has(n.id);
             const colorIdx = n.tags.length > 0 ? tagColorIndex(n.tags[0]) : 0;
@@ -1042,10 +1042,10 @@ function NotesTab({ notes, loading, isAdmin, onMutate }: {
                       </div>
                     )}
                     <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{n.content}</p>
-                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#F0F1F6]">
                       <span className="text-xs text-gray-400">{wordCount(n.content)} words · edited {formatRelative(n.updatedAt)}</span>
                       <div className="flex items-center gap-2">
-                        <button onClick={(e) => openEdit(e, n)} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-600 px-2.5 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
+                        <button onClick={(e) => openEdit(e, n)} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors">
                           <Pencil size={13} /> Edit
                         </button>
                         <button onClick={(e) => { e.stopPropagation(); setDeleteTarget(n); }} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-500 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition-colors">

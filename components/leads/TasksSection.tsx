@@ -26,13 +26,13 @@ interface LeadTask {
 
 const PRIORITY_CONFIG = {
   HIGH:   { label: "High",   cls: "bg-red-100 text-red-700" },
-  NORMAL: { label: "Normal", cls: "bg-blue-100 text-blue-700" },
+  NORMAL: { label: "Normal", cls: "bg-indigo-100 text-indigo-700" },
   LOW:    { label: "Low",    cls: "bg-gray-100 text-gray-600" },
 };
 
 const STATUS_CONFIG = {
   PENDING:     { label: "Pending",     cls: "bg-amber-100 text-amber-700" },
-  IN_PROGRESS: { label: "In Progress", cls: "bg-blue-100 text-blue-700" },
+  IN_PROGRESS: { label: "In Progress", cls: "bg-indigo-100 text-indigo-700" },
   DONE:        { label: "Done",        cls: "bg-green-100 text-green-700" },
 };
 
@@ -115,8 +115,8 @@ export default function TasksSection({ leadId, myUserId, myRole }: Props) {
   const users = usersData?.users ?? [];
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="px-5 py-4 border-b border-[#F0F1F6] flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center">
             <CheckSquare size={13} className="text-indigo-500" />
@@ -136,7 +136,7 @@ export default function TasksSection({ leadId, myUserId, myRole }: Props) {
         )}
       </div>
 
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-[#F0F1F6]">
         {isLoading ? (
           <div className="px-5 py-6 text-center text-gray-400">
             <Loader2 size={18} className="mx-auto mb-1 animate-spin opacity-40" />

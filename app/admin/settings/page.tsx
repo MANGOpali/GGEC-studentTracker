@@ -5,7 +5,7 @@ import AutoAssignCard from "./AutoAssignCard";
 export default function AdminSettingsPage() {
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Settings</h1>
+      <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B] mb-6">Settings</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
         <AutoAssignCard />
         <Link href="/admin/integrations/google-sheets">

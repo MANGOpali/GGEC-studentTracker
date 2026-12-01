@@ -45,7 +45,7 @@ const STATUS_STYLE: Record<string, string> = {
   TRIAL:    "bg-yellow-100 text-yellow-700 border-yellow-200",
   ACTIVE:   "bg-green-100 text-green-700 border-green-200",
   HOLD:     "bg-gray-100 text-gray-600 border-gray-200",
-  COMPLETE: "bg-blue-100 text-blue-700 border-blue-200",
+  COMPLETE: "bg-indigo-100 text-indigo-700 border-indigo-200",
   DROPPED:  "bg-red-100 text-red-600 border-red-200",
 };
 const STATUS_NAME: Record<string, string> = {
@@ -116,7 +116,7 @@ function AttendanceBadge({ a }: { a: Student["attendance"] }) {
 function FeeBadge({ s }: { s: Student }) {
   if (s.leadType === "DATE_BOOKING") return null;
   if (!s.fee) {
-    return <Link href={`/leads/${s.id}#fees`} className="text-[11px] text-gray-400 hover:text-blue-600 whitespace-nowrap">No fee set</Link>;
+    return <Link href={`/leads/${s.id}#fees`} className="text-[11px] text-gray-400 hover:text-indigo-600 whitespace-nowrap">No fee set</Link>;
   }
   if (s.fee.balance <= 0) {
     return <Link href={`/leads/${s.id}#fees`} className="text-[11px] font-medium text-emerald-600 whitespace-nowrap">Paid</Link>;
@@ -240,7 +240,7 @@ function Students({ role }: { role: Role }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{isTeacher ? "My Students" : "Students"}</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">{isTeacher ? "My Students" : "Students"}</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {isLoading ? "Loading…" : `${total.toLocaleString()} ${hasFilters ? "matching" : isTeacher ? "students assigned to you" : "class students"}`}
           </p>
@@ -249,12 +249,11 @@ function Students({ role }: { role: Role }) {
           <Link href={`${base}/attendance`}>
             <Button variant="outline" size="sm">Attendance</Button>
           </Link>
-          <Link href={isTeacher ? "/teacher/leads/new" : "/leads/new"}><Button size="sm">{isTeacher ? "+ Add Lead" : "+ Add Student"}</Button></Link>
         </div>
       </div>
 
       {/* Status tabs */}
-      <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-gray-200">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[#E9EBF4] overflow-x-auto no-scrollbar w-fit max-w-full">
         {STATUS_TABS.map((t) => {
           const active = studentStatus === t.key;
           const count = counts[t.key || "ALL"];
@@ -263,13 +262,13 @@ function Students({ role }: { role: Role }) {
               key={t.key || "all"}
               onClick={() => updateParams({ studentStatus: t.key || null })}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-2 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors",
-                active ? "border-blue-600 text-blue-700" : "border-transparent text-gray-500 hover:text-gray-800",
+                "flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors",
+                active ? "bg-white text-[#3730A3] shadow-[0_1px_3px_rgba(20,22,43,0.08)]" : "text-[#6B7085] hover:text-[#14162B]",
               )}
             >
               {t.label}
               {count !== undefined && (
-                <span className={cn("text-[11px] px-1.5 py-0.5 rounded-full tabular-nums", active ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500")}>
+                <span className={cn("text-[11px] px-1.5 py-0.5 rounded-full tabular-nums", active ? "bg-indigo-50 text-[#3730A3]" : "bg-white/70 text-[#4B5065]")}>
                   {count}
                 </span>
               )}
@@ -339,7 +338,7 @@ function Students({ role }: { role: Role }) {
       </div>
 
       {/* List */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[22px] overflow-hidden">
         {isLoading ? (
           <div className="divide-y">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -356,19 +355,19 @@ function Students({ role }: { role: Role }) {
             <p className="text-sm font-medium">{hasFilters ? "No students match" : "No class students yet"}</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-[#F0F1F6]">
             {students.map((s) => {
               const overdue = s.nextFollowUpAt && new Date(s.nextFollowUpAt) < new Date();
               return (
                 <div key={s.id} className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
                   {/* Identity */}
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center flex-shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center flex-shrink-0">
                       {s.studentName.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <Link href={`/leads/${s.id}`} className="font-semibold text-gray-900 text-sm hover:text-blue-700">{s.studentName}</Link>
+                        <Link href={`/leads/${s.id}`} className="font-semibold text-gray-900 text-sm hover:text-indigo-700">{s.studentName}</Link>
                         <span className="text-[10px] font-mono text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{s.leadId}</span>
                         <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full", LEAD_TYPE_COLORS[s.leadType] ?? "bg-gray-100 text-gray-600")}>
                           {LEAD_TYPE_LABELS[s.leadType] ?? s.leadType}
@@ -438,7 +437,7 @@ function Students({ role }: { role: Role }) {
                       <Calendar size={14} />
                     </button>
                     <Link href={`/leads/${s.id}`}>
-                      <Button variant="ghost" size="sm" className="h-7 text-xs text-gray-500 hover:text-blue-600">View</Button>
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-gray-500 hover:text-indigo-600">View</Button>
                     </Link>
                   </div>
                 </div>
@@ -448,7 +447,7 @@ function Students({ role }: { role: Role }) {
         )}
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50/50">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[#F0F1F6] bg-gray-50/50">
           <span className="text-xs text-gray-500">
             {total === 0 ? "0" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)}`} of {total}
           </span>
@@ -468,7 +467,7 @@ function Students({ role }: { role: Role }) {
             <div className="space-y-1.5">
               <Label>Follow-up Date</Label>
               <input type="datetime-local" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div className="space-y-1.5">
               <Label>Note (optional)</Label>

@@ -44,7 +44,7 @@ interface Lead {
 const fetchRef = () => fetch("/api/reference").then((r) => r.json());
 
 const TYPE_DOT: Record<string, string> = {
-  STUDY_ABROAD: "bg-blue-500",
+  STUDY_ABROAD: "bg-indigo-500",
   IELTS_CLASS:  "bg-violet-500",
   PTE_CLASS:    "bg-orange-500",
   DATE_BOOKING: "bg-teal-500",
@@ -68,13 +68,13 @@ function CounsellorCell({ lead, counsellors, onAssign }: {
         className={cn(
           "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors",
           lead.assignedCounsellor
-            ? "text-blue-700 bg-blue-50 hover:bg-blue-100"
-            : "text-gray-400 border border-dashed border-gray-300 hover:border-blue-400 hover:text-blue-500"
+            ? "text-indigo-700 bg-indigo-50 hover:bg-indigo-100"
+            : "text-gray-400 border border-dashed border-gray-300 hover:border-indigo-400 hover:text-indigo-500"
         )}
       >
         {lead.assignedCounsellor ? (
           <>
-            <div className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+            <div className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
               {lead.assignedCounsellor.name.charAt(0)}
             </div>
             <span className="max-w-[80px] truncate">{lead.assignedCounsellor.name}</span>
@@ -99,12 +99,12 @@ function CounsellorCell({ lead, counsellors, onAssign }: {
             <button
               key={c.id}
               className={cn(
-                "w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-2",
-                lead.assignedCounsellor?.id === c.id ? "text-blue-700 font-medium" : "text-gray-700"
+                "w-full text-left px-3 py-1.5 text-xs hover:bg-indigo-50 flex items-center gap-2",
+                lead.assignedCounsellor?.id === c.id ? "text-indigo-700 font-medium" : "text-gray-700"
               )}
               onClick={() => { onAssign(lead.id, c.id); setOpen(false); }}
             >
-              <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+              <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                 {c.name.charAt(0)}
               </div>
               {c.name}
@@ -135,7 +135,7 @@ function TeacherCell({ lead, teachers, onAssign }: {
           "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors",
           lead.teacher
             ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
-            : "text-gray-400 border border-dashed border-gray-300 hover:border-blue-400 hover:text-blue-500"
+            : "text-gray-400 border border-dashed border-gray-300 hover:border-indigo-400 hover:text-indigo-500"
         )}
       >
         {lead.teacher ? (
@@ -165,7 +165,7 @@ function TeacherCell({ lead, teachers, onAssign }: {
             <button
               key={t.id}
               className={cn(
-                "w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-2",
+                "w-full text-left px-3 py-1.5 text-xs hover:bg-indigo-50 flex items-center gap-2",
                 lead.teacherId === t.id ? "text-emerald-700 font-medium" : "text-gray-700"
               )}
               onClick={() => { onAssign(lead.id, t.id); setOpen(false); }}
@@ -197,7 +197,7 @@ const TABS: { key: string; label: string; adminOnly?: boolean }[] = [
 ];
 
 const STAGE_CHIP: Record<string, { on: string; off: string; dot: string }> = {
-  blue:   { on: "bg-blue-600 text-white border-blue-600",       off: "text-blue-700 border-blue-200 hover:bg-blue-50",       dot: "bg-blue-500" },
+  blue:   { on: "bg-indigo-600 text-white border-indigo-600",       off: "text-indigo-700 border-indigo-200 hover:bg-indigo-50",       dot: "bg-indigo-500" },
   orange: { on: "bg-orange-500 text-white border-orange-500",   off: "text-orange-700 border-orange-200 hover:bg-orange-50", dot: "bg-orange-500" },
   amber:  { on: "bg-amber-500 text-white border-amber-500",     off: "text-amber-700 border-amber-200 hover:bg-amber-50",    dot: "bg-amber-500" },
   red:    { on: "bg-red-600 text-white border-red-600",         off: "text-red-700 border-red-200 hover:bg-red-50",          dot: "bg-red-500" },
@@ -435,10 +435,10 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">{title}</h1>
+          <p className="text-sm text-[#6B7085] mt-1">
             {isLoading ? "Loading…" : `${total.toLocaleString()} ${hasFilters ? "matching" : "total"}`}
           </p>
         </div>
@@ -449,18 +449,15 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
             </Button>
           )}
           {isAdmin && (
-            <Button variant="outline" size="sm" onClick={handleExport} className="hidden sm:flex gap-1.5">
-              <Download size={14} />CSV
-            </Button>
+            <button onClick={handleExport} className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-sm font-semibold text-[#14162B] hover:bg-[#ECEEF5]">
+              <Download size={15} />Export CSV
+            </button>
           )}
-          <Link href="/leads/new">
-            <Button size="sm">+ New Lead</Button>
-          </Link>
         </div>
       </div>
 
       {/* Type tabs */}
-      <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-gray-200 -mb-1">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[#E9EBF4] overflow-x-auto no-scrollbar w-fit max-w-full">
         {visibleTabs.map((t) => {
           const active = tab === t.key;
           const count = typeCounts[t.key];
@@ -469,16 +466,16 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
               key={t.key}
               onClick={() => selectTab(t.key)}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-2 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors",
-                active ? "border-blue-600 text-blue-700" : "border-transparent text-gray-500 hover:text-gray-800",
-                t.key === "UNASSIGNED" && !active && (count ?? 0) > 0 && "text-orange-600",
+                "flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors",
+                active ? "bg-white text-[#3730A3] shadow-[0_1px_3px_rgba(20,22,43,0.08)]" : "text-[#6B7085] hover:text-[#14162B]",
+                t.key === "UNASSIGNED" && !active && (count ?? 0) > 0 && "text-orange-700",
               )}
             >
               {t.label}
               {count !== undefined && (
                 <span className={cn(
-                  "text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
-                  active ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500",
+                  "text-[11px] px-1.5 py-px rounded-full tabular-nums",
+                  active ? "bg-indigo-50 text-[#3730A3]" : "bg-white/70 text-[#4B5065]",
                 )}>
                   {count.toLocaleString()}
                 </span>
@@ -498,8 +495,8 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
               key={s.key}
               onClick={() => updateParams({ stage: active ? null : s.key })}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium whitespace-nowrap transition-colors",
-                active ? style.on : cn("bg-white", style.off),
+                "flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-semibold whitespace-nowrap transition-colors",
+                active ? style.on : cn("bg-white border-transparent", style.off),
               )}
             >
               {!active && <span className={cn("w-1.5 h-1.5 rounded-full", style.dot)} />}
@@ -511,7 +508,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
       </div>
 
       {/* Search + Filter Bar */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3 space-y-3">
+      <div className="bg-white rounded-[22px] p-3 space-y-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -519,7 +516,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
               placeholder="Search name, phone, email, Lead ID…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9 bg-gray-50 border-gray-200 focus:bg-white text-sm"
+              className="pl-9 h-10 rounded-xl bg-[#F3F5FB] border-transparent focus:bg-white text-sm"
             />
             {search && (
               <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -531,12 +528,12 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
             variant="outline"
             size="sm"
             onClick={() => setShowFilters(!showFilters)}
-            className={cn("gap-1.5 h-9 shrink-0", showFilters && "bg-blue-50 border-blue-300 text-blue-700")}
+            className={cn("gap-1.5 h-10 rounded-xl shrink-0 border-[#E6E8F0]", showFilters && "bg-indigo-50 border-indigo-200 text-[#3730A3]")}
           >
             <SlidersHorizontal size={13} />
             Filters
             {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[10px] flex items-center justify-center font-semibold">
+              <span className="w-4 h-4 rounded-full bg-[#4F46E5] text-white text-[10px] flex items-center justify-center font-semibold">
                 {activeFilterCount}
               </span>
             )}
@@ -558,7 +555,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
               { key: "branchId",     placeholder: "All Branches",    options: (refData?.branches  ?? []).map((b: { id: string; name: string }) => ({ value: b.id, label: b.name })) },
             ].map(({ key, placeholder, options }) => (
               <Select key={key} value={filters[key as FilterKey] || "all"} onValueChange={(v) => updateParams({ [key]: v === "all" ? null : v })}>
-                <SelectTrigger className="h-8 text-xs bg-gray-50"><SelectValue placeholder={placeholder} /></SelectTrigger>
+                <SelectTrigger className="h-9 rounded-xl text-xs bg-[#F3F5FB] border-transparent"><SelectValue placeholder={placeholder} /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{placeholder}</SelectItem>
                   {options.map((o: { value: string; label: string }) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -570,11 +567,11 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[22px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100">
+              <tr className="border-b border-[#F0F1F6]">
                 <th className="px-4 py-3 w-8">
                   <input
                     type="checkbox"
@@ -584,17 +581,17 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
                     className="rounded border-gray-300 cursor-pointer"
                   />
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Lead</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Student</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden sm:table-cell whitespace-nowrap">Follow-up</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden md:table-cell">Counsellor</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden lg:table-cell">Teacher</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden xl:table-cell">Added</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3] whitespace-nowrap">Lead</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3]">Student</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3]">Status</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3] hidden sm:table-cell whitespace-nowrap">Follow-up</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3] hidden md:table-cell">Counsellor</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3] hidden lg:table-cell">Teacher</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-[#8A8FA3] hidden xl:table-cell">Added</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-[#F0F1F6]">
               {isLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i}>
@@ -613,7 +610,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
                 </tr>
               ) : (
                 leads.map((lead) => (
-                  <tr key={lead.id} className={cn("hover:bg-blue-50/30 transition-colors group", selected.has(lead.id) && "bg-blue-50/50")}>
+                  <tr key={lead.id} className={cn("hover:bg-[#F8F8FD] transition-colors group", selected.has(lead.id) && "bg-indigo-50/60")}>
                     {/* Checkbox */}
                     <td className="px-4 py-3 w-8">
                       <input
@@ -628,7 +625,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
                       <div className="flex items-center gap-2">
                         <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0 mt-0.5", TYPE_DOT[lead.leadType] ?? "bg-gray-400")} />
                         <div>
-                          <span className="font-mono text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+                          <span className="font-mono text-xs font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md whitespace-nowrap">
                             {lead.leadId}
                           </span>
                           <div className="mt-1">
@@ -641,12 +638,12 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
                     </td>
                     {/* Student */}
                     <td className="px-4 py-3">
-                      <Link href={`/leads/${lead.id}`} className="font-semibold text-gray-900 leading-tight hover:text-blue-700">
+                      <Link href={`/leads/${lead.id}`} className="font-semibold text-gray-900 leading-tight hover:text-indigo-700">
                         {lead.studentName}
                       </Link>
                       {lead.country && <CountryFlag country={lead.country.name} className="ml-1.5" />}
                       <div className="text-xs text-gray-400 mt-0.5">
-                        <a href={`tel:${lead.phone}`} className="hover:text-blue-600">{lead.phone}</a>
+                        <a href={`tel:${lead.phone}`} className="hover:text-indigo-600">{lead.phone}</a>
                       </div>
                     </td>
                     {/* Status */}
@@ -671,19 +668,20 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
                     </td>
                     {/* Log call + View */}
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 justify-end">
-                      <button
-                        onClick={() => setCallTarget(lead)}
-                        title="Log call"
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-green-600 hover:bg-green-50 transition-colors"
-                      >
-                        <PhoneCall size={14} />
-                      </button>
-                      <Link href={`/leads/${lead.id}`}>
-                        <button className="flex items-center gap-1 text-xs font-medium text-gray-400 group-hover:text-blue-600 transition-colors whitespace-nowrap">
-                          View <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                        </button>
-                      </Link>
+                      {/* Call shows on the hovered row (always on touch screens); calling opens the call log */}
+                      <div className="flex items-center gap-1.5 justify-end">
+                        <a
+                          href={`tel:${lead.phone}`}
+                          onClick={() => setTimeout(() => setCallTarget(lead), 400)}
+                          aria-label={`Call ${lead.studentName}`}
+                          className="w-8 h-8 rounded-[10px] bg-emerald-100 text-emerald-800 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                        >
+                          <PhoneCall size={14} />
+                        </a>
+                        <Link href={`/leads/${lead.id}`} aria-label={`Open ${lead.studentName}`}
+                          className="w-8 h-8 rounded-[10px] bg-[#F4F5FB] text-[#4B5065] flex items-center justify-center group-hover:bg-indigo-50 group-hover:text-[#4F46E5] transition-colors">
+                          <ArrowRight size={14} />
+                        </Link>
                       </div>
                     </td>
                   </tr>
@@ -694,7 +692,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
         </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50/50">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[#F0F1F6]">
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <span className="hidden sm:inline">Show</span>
             <Select value={String(pageSize)} onValueChange={(v) => updateParams({ pageSize: v === "20" ? null : v })}>
@@ -723,7 +721,7 @@ function LeadList({ role = "ADMIN", title = "All Leads" }: { role?: Role; title?
 
       {/* Bulk Action Bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 animate-in slide-in-from-bottom-4">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1E1B4B] text-white rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 animate-in slide-in-from-bottom-4">
           <CheckSquare size={15} className="text-gray-400 flex-shrink-0" />
           <span className="text-sm font-medium whitespace-nowrap">{selected.size} selected</span>
           <div className="w-px h-5 bg-gray-600" />

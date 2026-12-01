@@ -26,7 +26,7 @@ type Detail = { month: string; low: number; shift: { id: string; name: string; s
 
 const STATUS_BADGE: Record<string, string> = {
   HOLD: "bg-gray-100 text-gray-600", TRIAL: "bg-yellow-100 text-yellow-700",
-  COMPLETE: "bg-blue-100 text-blue-700", DROPPED: "bg-red-100 text-red-600",
+  COMPLETE: "bg-indigo-100 text-indigo-700", DROPPED: "bg-red-100 text-red-600",
 };
 const STATUS_NAME: Record<string, string> = { HOLD: "Hold", TRIAL: "Trial", COMPLETE: "Completed", DROPPED: "Dropped" };
 
@@ -107,7 +107,7 @@ function Classes({ month, monthBar, onOpen }: { month: string; monthBar: React.R
       {isLoading && !data ? (
         <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+        <div className="bg-white rounded-[22px] divide-y divide-[#F0F1F6]">
           {classes.map((c) => {
             const pct = c.marks ? Math.round((c.attended / c.marks) * 100) : null;
             return (
@@ -143,7 +143,7 @@ function Classes({ month, monthBar, onOpen }: { month: string; monthBar: React.R
 
 function Stat({ label, value, cls }: { label: string; value: string; cls?: string }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-3 sm:p-4">
+    <div className="bg-white rounded-[22px] p-3 sm:p-4">
       <p className="text-[11px] sm:text-xs text-gray-500">{label}</p>
       <p className={cn("text-xl sm:text-2xl font-bold tabular-nums mt-0.5", cls ?? "text-gray-900")}>{value}</p>
     </div>
@@ -276,11 +276,11 @@ function ClassHistory({ shiftId, month, monthBar, onBack }: { shiftId: string; m
           <p className="text-sm text-gray-500">No students in this class.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-[22px] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="text-xs min-w-full">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/60">
+                <tr className="border-b border-[#F0F1F6] bg-gray-50/60">
                   <th className="text-left px-3 py-2 font-medium text-gray-500 sticky left-0 bg-gray-50 z-10 min-w-[170px]">Student</th>
                   <th className="px-2 py-2 font-medium text-gray-500 text-right min-w-[64px]">Rate</th>
                   {days.map((d) => (
@@ -289,7 +289,7 @@ function ClassHistory({ shiftId, month, monthBar, onBack }: { shiftId: string; m
                       <Link
                         href={`${pathname}?shiftId=${shiftId}&date=${d}`}
                         title={`Edit marks for ${d}`}
-                        className="flex flex-col items-center rounded hover:bg-blue-50 hover:text-blue-700 px-1 py-0.5"
+                        className="flex flex-col items-center rounded hover:bg-indigo-50 hover:text-indigo-700 px-1 py-0.5"
                       >
                         <span className="text-[9px] leading-none">{weekdayShort(d)}</span>
                         <span className="leading-tight">{Number(d.slice(8))}</span>
@@ -299,12 +299,12 @@ function ClassHistory({ shiftId, month, monthBar, onBack }: { shiftId: string; m
                   <th className="px-2 py-2 font-medium text-gray-500 whitespace-nowrap">P · A · L · E</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {shown.map((r) => (
                   <tr key={r.id} className="hover:bg-gray-50/60">
                     <td className="px-3 py-2 sticky left-0 bg-white z-10">
                       <div className="flex items-center gap-1.5">
-                        <Link href={`/leads/${r.id}`} className="font-medium text-gray-900 hover:text-blue-700 truncate max-w-[130px]">{r.studentName}</Link>
+                        <Link href={`/leads/${r.id}`} className="font-medium text-gray-900 hover:text-indigo-700 truncate max-w-[130px]">{r.studentName}</Link>
                         {r.studentStatus && STATUS_NAME[r.studentStatus] && (
                           <span className={cn("text-[9px] font-medium px-1.5 rounded-full", STATUS_BADGE[r.studentStatus])}>{STATUS_NAME[r.studentStatus]}</span>
                         )}
@@ -329,7 +329,7 @@ function ClassHistory({ shiftId, month, monthBar, onBack }: { shiftId: string; m
               </tbody>
             </table>
           </div>
-          {days.length === 0 && <p className="px-4 py-6 text-sm text-gray-400 text-center border-t border-gray-100">No attendance marked for this class in {monthLabel(month)} yet.</p>}
+          {days.length === 0 && <p className="px-4 py-6 text-sm text-gray-400 text-center border-t border-[#F0F1F6]">No attendance marked for this class in {monthLabel(month)} yet.</p>}
         </div>
       )}
       <p className="text-[11px] text-gray-400">Rate = present or late ÷ days the student was marked. Click a date to correct that day&apos;s marks.</p>

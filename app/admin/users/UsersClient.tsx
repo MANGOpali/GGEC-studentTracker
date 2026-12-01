@@ -24,7 +24,7 @@ interface User {
 
 const roleColors: Record<string, string> = {
   ADMIN: "bg-purple-100 text-purple-800",
-  COUNSELLOR: "bg-blue-100 text-blue-800",
+  COUNSELLOR: "bg-indigo-100 text-indigo-800",
   RECEPTIONIST: "bg-green-100 text-green-800",
   TEACHER: "bg-emerald-100 text-emerald-800",
 };
@@ -86,7 +86,7 @@ export default function UsersClient() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Team Members</h1>
+          <h1 className="text-[28px] sm:text-[30px] leading-tight font-extrabold tracking-tight text-[#14162B]">Team Members</h1>
           <p className="text-sm text-gray-500 mt-0.5">{users.length} members</p>
         </div>
         <Button onClick={() => setShowCreateDialog(true)}>

@@ -102,9 +102,9 @@ export default function ApplicationsSection({ leadId, canEdit }: { leadId: strin
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">University applications</span>
+    <div className="bg-white rounded-[22px] overflow-hidden">
+      <div className="px-5 py-3 border-b border-[#F0F1F6] flex items-center justify-between">
+        <span className="text-xs font-semibold text-gray-400">University applications</span>
         {canEdit && (
           <Button size="sm" variant="outline" onClick={openNew} className="h-7 text-xs gap-1"><Plus size={12} />Add</Button>
         )}
@@ -118,7 +118,7 @@ export default function ApplicationsSection({ leadId, canEdit }: { leadId: strin
           <p className="text-sm">No applications yet</p>
         </div>
       ) : (
-        <div className="divide-y divide-gray-50">
+        <div className="divide-y divide-[#F0F1F6]">
           {applications.map((a) => (
             <div key={a.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-2 group">
               <div className="flex-1 min-w-0">
@@ -146,7 +146,7 @@ export default function ApplicationsSection({ leadId, canEdit }: { leadId: strin
                 )}
                 {canEdit && (
                   <>
-                    <button onClick={() => openEdit(a)} className="p-1 text-gray-400 hover:text-blue-600" title="Edit"><Pencil size={13} /></button>
+                    <button onClick={() => openEdit(a)} className="p-1 text-gray-400 hover:text-indigo-600" title="Edit"><Pencil size={13} /></button>
                     <button onClick={() => remove(a)} className="p-1 text-gray-300 hover:text-red-600 opacity-0 group-hover:opacity-100" title="Remove"><Trash2 size={13} /></button>
                   </>
                 )}
