@@ -26,10 +26,11 @@ export async function GET(request: NextRequest) {
 
   const [rows, courseCounts] = await Promise.all([
     prisma.universityIntake.findMany({
-      where: { intake, university: { isActive: true } },
+      // This intake's partner tabs, plus non-partner universities from websites (they apply to every intake)
+      where: { intake: { in: [intake, "WEB"] }, university: { isActive: true } },
       select: {
         tabName: true, flyerUrl: true, closed: true, deadlines: true, notes: true,
-        university: { select: { id: true, name: true, isPartner: true } },
+        university: { select: { id: true, name: true, isPartner: true, source: true, sourceUrl: true, website: true, checkedAt: true } },
         programs: {
           select: {
             id: true, column: true, level: true, closed: true, rules: true, override: true, reviewReasons: true, reviewedAt: true,
@@ -56,6 +57,10 @@ export async function GET(request: NextRequest) {
     id: r.university.id,
     name: r.university.name,
     isPartner: r.university.isPartner,
+    source: r.university.source,
+    sourceUrl: r.university.sourceUrl,
+    website: r.university.website,
+    checkedAt: r.university.checkedAt,
     tabName: r.tabName,
     flyerUrl: r.flyerUrl,
     closed: r.closed,

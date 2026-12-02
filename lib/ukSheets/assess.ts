@@ -88,7 +88,7 @@ function academicSchool(p: Profile, r: Rules, level: string): Check {
   const gpa = p.twelfthGpa ?? null;
   const pct = p.twelfthPercent ?? null;
   const hasRule = a.gpaMin !== undefined || a.percentMin !== undefined;
-  if (!hasRule) return { state: "check", label: "Academic:", text: "Sheet doesn't give a clear 12th-grade minimum. Check the criteria." };
+  if (!hasRule) return { state: "check", label: "Academic:", text: "No clear 12th-grade minimum on record. Check the criteria." };
   if (gpa == null && pct == null) return { state: "check", label: "Academic:", text: "Enter the 12th-grade GPA or %." };
 
   // A pathway with a GPA range (e.g. year one for 2.4–2.79) is only for students in that range
@@ -138,7 +138,7 @@ function academicBachelor(p: Profile, r: Rules, level: string): Check {
   }
   const minPct = years === 3 ? a.bachelor3yrPercentMin ?? a.bachelor4yrPercentMin : a.bachelor4yrPercentMin ?? a.bachelor3yrPercentMin;
   const minGpa = a.bachelorGpaMin;
-  if (minPct === undefined && minGpa === undefined) return { state: "check", label: "Academic:", text: "Sheet doesn't give a clear bachelor's minimum. Check the criteria." };
+  if (minPct === undefined && minGpa === undefined) return { state: "check", label: "Academic:", text: "No clear bachelor's minimum on record. Check the criteria." };
 
   const needs = [minPct !== undefined ? `${minPct}%` : null, minGpa !== undefined ? `CGPA ${fmt(minGpa)}` : null].filter(Boolean).join(" or ");
   const has = [pct != null ? `${pct}%` : null, cgpa != null ? `CGPA ${fmt(cgpa)}` : null].filter(Boolean).join(" / ");
@@ -172,7 +172,7 @@ function english(p: Profile, r: Rules): { check: Check; noTest: boolean } {
     const has = `${p.test} ${fmt(p.testOverall)}${p.testBand != null ? ` / ${fmt(p.testBand)}` : ""}`;
     if (!req) {
       if (waiverOk) return { check: { state: "ok", label: "No IELTS:", text: waiverText }, noTest: true };
-      return { check: { state: "check", label: "English:", text: `Sheet doesn't give a ${p.test} score${needs ? `; it lists ${needs}` : ""}.` }, noTest: false };
+      return { check: { state: "check", label: "English:", text: `No ${p.test} score on record${needs ? `; it lists ${needs}` : ""}.` }, noTest: false };
     }
     const bandOk = req.band == null || p.testBand == null || p.testBand >= req.band;
     if (p.testOverall >= req.overall && bandOk) {

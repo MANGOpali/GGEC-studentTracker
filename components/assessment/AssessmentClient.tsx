@@ -24,6 +24,8 @@ type Texts = Partial<Record<"academic" | "english" | "waiver" | "fee" | "scholar
 type Program = ProgramInput & { texts: Texts; otherNotes: Record<string, string> | null; rules: Rules };
 type University = {
   id: string; name: string; isPartner: boolean; tabName: string; flyerUrl: string | null; closed: boolean; notes: string | null;
+  /** SHEET (partner) or WEB (official website, not a partner) */
+  source: string; sourceUrl: string | null; website: string | null; checkedAt: string | null;
   deadlines: Deadline[] | null;
   courses: { UG: number; PG: number };
   programs: Program[];
@@ -188,9 +190,12 @@ function Assessment() {
     if (filter === "eligible") return b.status === "ok";
     if (filter === "notest") return b.noTest && b.status !== "no" && b.status !== "closed";
     if (filter === "budget") return form.budget != null && b.fee.min !== undefined && b.fee.min <= form.budget && b.status !== "no" && b.status !== "closed";
-    if (filter === "course") return !matches || (matches[uni.id]?.count ?? 0) > 0;
+    // Website universities have no course list, so the course filter keeps them visible
+    if (filter === "course") return !matches || uni.source === "WEB" || (matches[uni.id]?.count ?? 0) > 0;
     return true;
   });
+  const shownPartners = shown.filter((r) => r.uni.source !== "WEB");
+  const shownOthers = shown.filter((r) => r.uni.source === "WEB");
 
   function toggleShort(uni: University, r: UniversityResult, course?: string) {
     setShortlist((prev) => {
@@ -366,17 +371,30 @@ function Assessment() {
 
           {isLoading && !data ? (
             <div className="space-y-3">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-40 rounded-[20px]" />)}</div>
-          ) : shown.length === 0 ? (
-            <div className="bg-white rounded-[20px] py-12 text-center text-sm text-gray-500">No universities match this filter.</div>
-          ) : shown.map(({ uni, result, match }) => (
-            <UniCard key={uni.id} uni={uni} result={result} level={form.level} intakeShort={sheetLabel} match={match} terms={terms}
-              inShortlist={shortlist.has(uni.id)} onToggle={() => toggleShort(uni, result)} onOpen={() => setDetail({ uni, result })} />
-          ))}
+          ) : (
+            <>
+              {shownPartners.length === 0 ? (
+                <div className="bg-white rounded-[20px] py-10 text-center text-sm text-gray-500">No partner universities match this filter.</div>
+              ) : shownPartners.map(({ uni, result, match }) => (
+                <UniCard key={uni.id} uni={uni} result={result} level={form.level} intakeShort={sheetLabel} match={match} terms={terms}
+                  inShortlist={shortlist.has(uni.id)} onToggle={() => toggleShort(uni, result)} onOpen={() => setDetail({ uni, result })} />
+              ))}
 
-          <div className="bg-white border border-dashed border-gray-300 rounded-[20px] p-5">
-            <p className="font-semibold text-gray-900">Other UK universities</p>
-            <p className="text-sm text-gray-500 mt-1">Universities that aren&apos;t partners, with fees and English rules from their official websites, are coming next.</p>
-          </div>
+              {/* Non-partner universities: below the partners, data from their official websites */}
+              <div className="pt-4 space-y-1">
+                <h2 className="font-bold text-gray-900">Other UK universities <span className="font-normal text-gray-500">· not partners</span></h2>
+                <p className="text-xs text-gray-500">Fees and entry rules from each university&apos;s official website, with the date they were checked. Confirm on the website before advising.</p>
+              </div>
+              {shownOthers.length === 0 ? (
+                <div className="bg-white border border-dashed border-gray-300 rounded-[20px] py-8 text-center text-sm text-gray-500">
+                  {results.some((r) => r.uni.source === "WEB") ? "None match this filter." : "No non-partner universities added yet. An admin can add them under University data."}
+                </div>
+              ) : shownOthers.map(({ uni, result, match }) => (
+                <UniCard key={uni.id} uni={uni} result={result} level={form.level} intakeShort={sheetLabel} match={match} terms={terms}
+                  inShortlist={shortlist.has(uni.id)} onToggle={() => toggleShort(uni, result)} onOpen={() => setDetail({ uni, result })} />
+              ))}
+            </>
+          )}
         </section>
       </div>
       )}
@@ -478,7 +496,14 @@ function UniCard({ uni, result, level, intakeShort, match, terms, inShortlist, o
         <h3 className="font-bold text-gray-900">{uni.name}</h3>
         <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full", PILL[b.status])}>{STATUS_LABEL[b.status]}</span>
         {pathway && <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-full">via {pathway}</span>}
-        <span className="text-[11px] font-semibold text-[#3730A3] bg-[#EEF0FF] px-2 py-1 rounded-full">Partner · {intakeShort}</span>
+        {uni.source === "WEB" ? (
+          <a href={uni.sourceUrl ?? uni.website ?? "#"} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-700 bg-gray-100 px-2 py-1 rounded-full hover:bg-gray-200">
+            Not a partner · website{uni.checkedAt ? `, checked ${formatDate(uni.checkedAt)}` : ""} <ExternalLink size={10} />
+          </a>
+        ) : (
+          <span className="text-[11px] font-semibold text-[#3730A3] bg-[#EEF0FF] px-2 py-1 rounded-full">Partner · {intakeShort}</span>
+        )}
         <button type="button" onClick={onToggle} aria-pressed={inShortlist} aria-label={inShortlist ? "Remove from shortlist" : "Add to shortlist"}
           className={cn("ml-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-[13px] font-semibold border transition-colors",
             inShortlist ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50")}>
@@ -490,7 +515,7 @@ function UniCard({ uni, result, level, intakeShort, match, terms, inShortlist, o
           <li key={i} className="flex gap-2 text-[13px] leading-snug text-gray-800"><CheckIcon state={c.state} /><span><b className="font-semibold">{c.label}</b> {c.text}</span></li>
         ))}
       </ul>
-      {match && (
+      {match && uni.source !== "WEB" && (
         <p className={cn("flex items-start gap-2 text-[13px]", match.count ? "text-gray-800" : "text-gray-500")}>
           <BookOpen size={15} className={cn("flex-shrink-0 mt-0.5", match.count ? "text-indigo-600" : "text-gray-400")} aria-hidden="true" />
           {match.count ? (
@@ -513,7 +538,7 @@ function UniCard({ uni, result, level, intakeShort, match, terms, inShortlist, o
         {prog?.rules.scholarshipMax !== undefined && <span>Scholarship up to <b className="text-gray-900">{gbp(prog.rules.scholarshipMax)}</b></span>}
         {prog?.texts.cas && <span className="truncate max-w-[220px]" title={prog.texts.cas}>CAS <b className="text-gray-900">{prog.texts.cas.split("\n")[0]}</b></span>}
         <button type="button" onClick={onOpen} className="ml-auto font-semibold text-indigo-700 hover:text-indigo-900">
-          {nCourses ? `${nCourses} ${level} courses` : "Details"} →
+          {uni.source !== "WEB" && nCourses ? `${nCourses} ${level} courses` : "Details"} →
         </button>
       </div>
     </article>
@@ -536,6 +561,7 @@ function UniDetail({ uni, result, intake, level, initialQuery, picked, onPickCou
     queryKey: ["assessment-courses", uni.id, intake, level],
     queryFn: () => fetch(`/api/assessment/courses?universityId=${uni.id}&intake=${intake}&level=${level}`).then((r) => r.json()),
     staleTime: 10 * 60_000,
+    enabled: uni.source !== "WEB",
   });
   const courses = (data?.courses ?? []).filter((c) => {
     if (!qTerms.length) return !q.trim() || c.courseName.toLowerCase().includes(q.trim().toLowerCase());
@@ -584,7 +610,16 @@ function UniDetail({ uni, result, intake, level, initialQuery, picked, onPickCou
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search courses…" className="pl-7 h-9" />
               </div>
             </div>
-            {isLoading ? <Skeleton className="h-40 rounded-xl" /> : courses.length === 0 ? (
+            {uni.source === "WEB" ? (
+              <div className="text-sm text-gray-600 rounded-xl border border-gray-100 p-4 space-y-2">
+                {ordered.map((p) => p.otherNotes?.Notes ? <p key={p.id} className="whitespace-pre-line"><b className="font-semibold">{p.level === "UG" ? "Bachelor's" : "Master's"}:</b> {p.otherNotes.Notes}</p> : null)}
+                <p>
+                  Not a partner, so there&apos;s no course list here.{" "}
+                  {(uni.website || uni.sourceUrl) && <a href={uni.website ?? uni.sourceUrl!} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-700 inline-flex items-center gap-1">See courses on the website <ExternalLink size={11} /></a>}
+                </p>
+                {uni.sourceUrl && <p className="text-xs text-gray-500">Source: <a href={uni.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline break-all">{uni.sourceUrl}</a>{uni.checkedAt && `, checked ${formatDate(uni.checkedAt)}`}</p>}
+              </div>
+            ) : isLoading ? <Skeleton className="h-40 rounded-xl" /> : courses.length === 0 ? (
               <p className="text-sm text-gray-500 py-6 text-center">No courses listed for this level.</p>
             ) : (
               <ul className="max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-xl border border-gray-100">

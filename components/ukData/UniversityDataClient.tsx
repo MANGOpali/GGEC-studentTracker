@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { mergeRules, type Rules } from "@/lib/ukSheets/rules";
+import WebUniversities from "./WebUniversities";
 
 type SheetRow = {
   id: string | null; intake: string; label: string; sheetUrl: string; saved: boolean;
@@ -155,6 +156,8 @@ export default function UniversityDataClient() {
           </section>
         ))}
       </div>
+
+      <WebUniversities />
 
       {/* Review */}
       <section className="space-y-3">
