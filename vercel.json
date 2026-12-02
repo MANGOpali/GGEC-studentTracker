@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/followups",
       "schedule": "15 2 * * *"
+    },
+    {
+      "path": "/api/cron/uk-sheets",
+      "schedule": "30 21 * * *"
     }
   ]
 }

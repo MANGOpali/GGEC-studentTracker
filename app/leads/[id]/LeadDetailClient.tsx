@@ -179,6 +179,16 @@ export default function LeadDetailClient({ id }: { id: string }) {
     staleTime: 5 * 60_000,
   });
   const myRole: string = meData?.user?.role ?? "";
+  // UK profile assessment: counsellors and admin, study-abroad leads
+  const canAssess = (myRole === "ADMIN" || myRole === "COUNSELLOR") && lead?.leadType === "STUDY_ABROAD";
+  const assessHref = `${myRole === "ADMIN" ? "/admin" : "/counsellor"}/assessment?lead=${lead?.id ?? id}`;
+  const { data: assessData } = useQuery<{ assessments: { id: string; intake: string; level: string; createdAt: string; createdBy: { name: string }; summary: Record<string, number>; shortlist: { universityId: string; name: string; course: string | null; status: string }[] }[] }>({
+    queryKey: ["lead-assessment", lead?.id],
+    queryFn: () => fetch(`/api/leads/${lead!.id}/assessment`).then((r) => r.json()),
+    enabled: canAssess && !!lead?.id,
+    staleTime: 60_000,
+  });
+  const lastAssessment = assessData?.assessments?.[0];
 
   const [showStatusDialog,   setShowStatusDialog]   = useState(false);
   const [showNoteDialog,     setShowNoteDialog]     = useState(false);
@@ -398,6 +408,11 @@ export default function LeadDetailClient({ id }: { id: string }) {
                 missingDocs,
               }}
             />
+            {canAssess && (
+              <Link href={assessHref} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#EEF0FF] text-[#3730A3] text-sm font-semibold hover:bg-[#E0E3FF] transition-colors">
+                <CheckCircle size={15} />Profile assessment
+              </Link>
+            )}
             <Button onClick={openStatusDialog} className="h-10 gap-2 px-4 rounded-xl text-sm font-semibold shadow-[0_10px_24px_-12px_rgba(79,70,229,0.9)]">
               <Zap size={15} />Change status
             </Button>
@@ -684,6 +699,35 @@ export default function LeadDetailClient({ id }: { id: string }) {
               </div>
             </div>
           </div>
+
+          {/* UK profile assessment: latest saved shortlist */}
+          {canAssess && (
+            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-400">UK assessment</span>
+                <Link href={assessHref} className="text-xs font-semibold text-indigo-600 hover:text-indigo-700">{lastAssessment ? "Re-check" : "Start"} →</Link>
+              </div>
+              <div className="px-4 py-3 space-y-2">
+                {lastAssessment ? (
+                  <>
+                    <p className="text-xs text-gray-500">
+                      {lastAssessment.level === "UG" ? "Bachelor's" : "Master's"} · {lastAssessment.intake.replace("_", " ")} · {formatDate(lastAssessment.createdAt)} by {lastAssessment.createdBy.name}
+                    </p>
+                    <p className="text-xs text-gray-600">{lastAssessment.summary.ok ?? 0} eligible, {lastAssessment.summary.cond ?? 0} with a condition</p>
+                    {lastAssessment.shortlist.length > 0 ? (
+                      <ul className="space-y-1">
+                        {lastAssessment.shortlist.map((s) => (
+                          <li key={s.universityId} className={cn("text-xs rounded-lg px-2 py-1.5", s.status === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>
+                            <span className="font-semibold">{s.name}</span>{s.course && <> · {s.course}</>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="text-xs text-gray-400">No shortlist saved.</p>}
+                  </>
+                ) : <p className="text-xs text-gray-400">Not assessed yet. Check which UK universities this student qualifies for.</p>}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

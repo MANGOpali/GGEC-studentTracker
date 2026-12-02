@@ -185,6 +185,7 @@ model User {
   createdTasks     LeadTask[]        @relation("CreatedTasks")
   uploadedDocs     LeadDocument[]    @relation("UploadedDocuments")
   universities        University[]
+  leadAssessments     LeadAssessment[]
   counsellorNotes     CounsellorNote[]
   createdCredentials  StudentCredential[]
   createdApplications LeadApplication[]
@@ -282,6 +283,7 @@ model Lead {
   documents    LeadDocument[]
   credentials  StudentCredential[]
   applications LeadApplication[]
+  assessments  LeadAssessment[]
 
   @@index([phone])
   @@index([phoneNormalized])
@@ -308,6 +310,10 @@ model FeeRecord {
   totalFee    Float
   discount    Float     @default(0)
   notes       String?
+  // Unused (portal toggle was removed); kept so `db push` stays additive. Safe to drop later.
+  portalTaken   Boolean   @default(false)
+  portalCost    Float     @default(0)
+  portalTakenAt DateTime?
   createdById String
   createdBy   User      @relation("FeeCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
@@ -480,13 +486,22 @@ model University {
   isActive            Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+  // Where the record comes from: MANUAL (added in Resources), SHEET (partner Google Sheet), WEB (official website)
+  source              String   @default("MANUAL")
+  /** Matching key for SHEET universities (see lib/ukSheets/parseWorkbook universityKey) */
+  sheetKey            String?  // one row per key, kept by the sync (plain index so db push stays additive)
+  isPartner           Boolean  @default(false)
+  sourceUrl           String?
+  checkedAt           DateTime?
 
   universityCourses   UniversityCourse[]
+  intakes             UniversityIntake[]
 
   applications LeadApplication[]
 
   @@index([createdById])
   @@index([country])
+  @@index([sheetKey])
 }
 
 model UniversityCourse {
@@ -498,9 +513,73 @@ model UniversityCourse {
   intakeName     String?
   campusLocation String?
   createdAt      DateTime   @default(now())
+  /** Sheet intake key (e.g. "JAN_2027") for courses imported from a partner sheet */
+  intake         String?
+  source         String     @default("MANUAL")
 
   @@index([universityId])
   @@index([courseLevel])
+  @@index([intake])
+}
+
+/// A partner Google Sheet holding one intake's UK universities (synced by admin).
+model UniversitySheet {
+  id           String    @id @default(cuid())
+  intake       String    @unique // "JAN_2027"
+  label        String              // "January 2027"
+  sheetUrl     String
+  lastSyncedAt DateTime?
+  lastStats    Json?
+  lastError    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// One university's tab in one intake's sheet.
+model UniversityIntake {
+  id           String              @id @default(cuid())
+  universityId String
+  university   University          @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  intake       String
+  tabName      String
+  flyerUrl     String?
+  closed       Boolean             @default(false)
+  notes        String?
+  deadlines    Json?
+  syncedAt     DateTime
+  programs     UniversityProgram[]
+
+  @@unique([universityId, intake])
+  @@index([intake])
+}
+
+/// One criteria column of a university tab (Direct UG, Foundation, Postgraduate…).
+model UniversityProgram {
+  id              String           @id @default(cuid())
+  intakeId        String
+  intakeRef       UniversityIntake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  column          String
+  level           String // UG | PG | FOUNDATION | IYO | PRE_MASTERS | TOP_UP | OTHER
+  closed          Boolean          @default(false)
+  academicText    String?
+  englishText     String?
+  waiverText      String?
+  feeText         String?
+  scholarshipText String?
+  gapText         String?
+  casText         String?
+  otherNotes      Json?
+  /** Numbers read from the sheet text (lib/ukSheets/rules.ts) */
+  rules           Json
+  /** Admin corrections; kept across syncs and merged over `rules` */
+  override        Json?
+  reviewReasons   String[]
+  reviewedAt      DateTime?
+  reviewedById    String?
+  /** Hash of the sheet text, to tell when the sheet changed since review */
+  textHash        String
+
+  @@unique([intakeId, column])
 }
 
 model CounsellorNote {
@@ -552,4 +631,23 @@ model LeadApplication {
 
   @@index([leadId])
   @@index([status])
+}
+
+/// A saved UK profile assessment for a lead: the profile entered, a result summary and the shortlist.
+model LeadAssessment {
+  id          String   @id @default(cuid())
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  intake      String   // sheet intake key, e.g. "JAN_2027"
+  level       String   // UG | PG
+  profile     Json
+  /// { ok, cond, check, no, closed } counts
+  summary     Json
+  /// [{ universityId, name, column, status, course? }]
+  shortlist   Json
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([leadId, createdAt])
 }

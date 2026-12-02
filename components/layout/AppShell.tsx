@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, Users, BarChart3, Settings, LogOut, Menu, X, Clock, ClipboardList,
   Calendar, Library, ChevronLeft, ChevronRight, GraduationCap, Wallet, FileText, Plus,
-  Upload, UserCog, ChevronDown, type LucideIcon,
+  Upload, UserCog, ChevronDown, Landmark, ClipboardCheck, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nepalToday } from "@/lib/nepalTime";
@@ -38,7 +38,9 @@ const NAV: Record<ShellRole, NavGroup[]> = {
       { href: "/admin/reports", label: "Reports", icon: BarChart3 },
     ] },
     { label: "Tools", items: [
+      { href: "/admin/assessment", label: "Profile assessment", icon: ClipboardCheck },
       { href: "/admin/resources", label: "Resources", icon: Library },
+      { href: "/admin/university-data", label: "University data", icon: Landmark },
       { href: "/admin/import", label: "Import", icon: Upload },
       { href: "/admin/settings", label: "Settings", icon: Settings },
     ] },
@@ -51,6 +53,7 @@ const NAV: Record<ShellRole, NavGroup[]> = {
       { href: "/counsellor/applications", label: "Applications", icon: FileText },
     ] },
     { label: "Tools", items: [
+      { href: "/counsellor/assessment", label: "Profile assessment", icon: ClipboardCheck },
       { href: "/counsellor/resources", label: "Resources", icon: Library },
     ] },
   ],

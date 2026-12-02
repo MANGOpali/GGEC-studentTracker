@@ -23,6 +23,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (existing.createdById !== session.userId && session.role !== "ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (existing.source === "SHEET") {
+    return NextResponse.json({ error: "This university comes from the partner sheet. Edit the sheet, then sync." }, { status: 400 });
+  }
 
   const body = await request.json();
   const parsed = updateUniversitySchema.safeParse(body);
@@ -69,6 +72,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (existing.createdById !== session.userId && session.role !== "ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  if (existing.source === "SHEET") {
+    return NextResponse.json({ error: "This university comes from the partner sheet. Remove its tab from the sheet, then sync." }, { status: 400 });
   }
 
   await prisma.university.update({ where: { id }, data: { isActive: false } });

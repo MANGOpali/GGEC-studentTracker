@@ -20,10 +20,12 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const counsellorId = searchParams.get("counsellorId");
 
+  // Hand-added universities only: partner-sheet ones (thousands of courses) live on the
+  // University data and assessment pages, which load them in pieces
   const where =
     session.role === "ADMIN" && counsellorId
-      ? { createdById: counsellorId, isActive: true }
-      : { isActive: true };
+      ? { createdById: counsellorId, isActive: true, source: "MANUAL" }
+      : { isActive: true, source: "MANUAL" };
 
   const universities = await prisma.university.findMany({
     where,
