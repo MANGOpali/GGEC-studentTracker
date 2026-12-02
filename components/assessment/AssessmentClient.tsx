@@ -289,7 +289,7 @@ function Assessment() {
             </fieldset>
           ) : (
             <fieldset className="space-y-2">
-              <legend className="text-xs font-semibold text-gray-600 mb-2">Bachelor's degree</legend>
+              <legend className="text-xs font-semibold text-gray-600 mb-2">Bachelor&apos;s degree</legend>
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="text-xs text-gray-500 space-y-1">
                   <span>Duration</span>

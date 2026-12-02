@@ -99,8 +99,8 @@ export default function WebUniversities() {
               <thead>
                 <tr className="text-left text-xs text-gray-500 border-b border-[#F0F1F6]">
                   <th scope="col" className="px-4 py-2.5 font-semibold">University</th>
-                  <th scope="col" className="px-4 py-2.5 font-semibold">Bachelor's</th>
-                  <th scope="col" className="px-4 py-2.5 font-semibold">Master's</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">Bachelor&apos;s</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">Master&apos;s</th>
                   <th scope="col" className="px-4 py-2.5 font-semibold">Checked</th>
                   <th scope="col" className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
                 </tr>
